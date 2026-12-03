@@ -1,0 +1,15 @@
+{
+  "name": "iot-energy-ml",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Python machine learning container for seven-day IoT energy forecasting",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "containers:list": "wrangler containers list",
+    "images:list": "wrangler containers images list"
+  },
+  "devDependencies": {
+    "wrangler": "latest"
+  }
+}

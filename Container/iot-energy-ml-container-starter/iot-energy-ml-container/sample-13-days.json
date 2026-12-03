@@ -1,0 +1,69 @@
+{
+  "history": [
+    {
+      "date": "2026-11-17",
+      "kwh": 2.036,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-18",
+      "kwh": 2.743,
+      "max_gap_minutes": 220.0
+    },
+    {
+      "date": "2026-11-19",
+      "kwh": 1.175,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-20",
+      "kwh": 0.132,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-21",
+      "kwh": 0.13,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-22",
+      "kwh": 0.127,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-23",
+      "kwh": 0.126,
+      "max_gap_minutes": 10.1
+    },
+    {
+      "date": "2026-11-24",
+      "kwh": 0.854,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-25",
+      "kwh": 3.771,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-26",
+      "kwh": 4.312,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-27",
+      "kwh": 3.936,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-28",
+      "kwh": 4.523,
+      "max_gap_minutes": 10.0
+    },
+    {
+      "date": "2026-11-29",
+      "kwh": 4.021,
+      "max_gap_minutes": 10.1
+    }
+  ]
+}

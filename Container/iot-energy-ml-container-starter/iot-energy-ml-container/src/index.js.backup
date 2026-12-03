@@ -1,0 +1,677 @@
+/**
+ * IoT Energy Monitoring API
+ * Cloudflare Workers + D1 Database + Python Linear Regression Container
+ *
+ * Existing endpoints preserved:
+ * 1. GET  /api/health
+ * 2. POST /api/telemetry
+ * 3. GET  /api/telemetry/latest
+ * 4. GET  /api/telemetry/history
+ * 5. GET  /api/summary
+ * 6. GET  /api/predictions/r101
+ *
+ * Added:
+ * 7. POST /api/predictions/r101/refresh
+ * 8. scheduled() daily refresh at 00:15 WIB (configured in wrangler.jsonc)
+ *
+ * Required bindings/secrets:
+ * - D1 binding: DB
+ * - DEVICE_TOKEN: existing ESP32 authentication secret
+ * - ML_API_TOKEN: same secret value configured on the iot-energy-ml Worker
+ */
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Cache-Control": "no-store"
+};
+
+const ML_PREDICT_URL = "https://iot-energy-ml.defimigia.workers.dev/predict";
+const ROOM_ID = "R101";
+const DEVICE_ID = "ESP32-R101";
+const MIN_HISTORY_DAYS = 13;
+const FORECAST_DAYS = 7;
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json"
+    }
+  });
+}
+
+function isAuthorized(request, token) {
+  if (!token) return false;
+  return request.headers.get("Authorization") === `Bearer ${token}`;
+}
+
+/**
+ * Read daily energy consumption from D1.
+ *
+ * The daily value is calculated from the first valid meter reading
+ * around 00:00 WIB to the first valid reading around 00:00 WIB
+ * on the following day. Intervals containing a sensor error or a
+ * decreasing cumulative energy counter are excluded.
+ *
+ * The calculation follows the already-tested R101 SQL used in
+ * the previous Worker code.
+ */
+async function getR101DailyHistory(env) {
+  const result = await env.DB.prepare(`
+    WITH readings AS (
+      SELECT
+        id,
+        reading_at,
+        energy_kwh,
+        COALESCE(sensor_status, 'ok') AS status_sensor,
+        date(reading_at, '+7 hours') AS tanggal,
+        time(reading_at, '+7 hours') AS jam,
+        LAG(energy_kwh) OVER (
+          ORDER BY reading_at, id
+        ) AS energi_sebelumnya
+      FROM telemetry
+      WHERE room_id = ?
+        AND device_id = ?
+    ),
+
+    boundaries AS (
+      SELECT *,
+        ROW_NUMBER() OVER (
+          PARTITION BY tanggal
+          ORDER BY reading_at, id
+        ) AS urutan
+      FROM readings
+      WHERE jam BETWEEN '00:00:00' AND '00:05:00'
+    )
+
+    SELECT
+      a.tanggal,
+      ROUND(b.energy_kwh - a.energy_kwh, 4)
+        AS konsumsi_harian_kwh,
+
+      (
+        SELECT COUNT(*)
+        FROM readings r
+        WHERE r.reading_at >= a.reading_at
+          AND r.reading_at < b.reading_at
+      ) AS jumlah_pembacaan,
+
+      (
+        SELECT ROUND(
+          MAX(
+            (
+              julianday(t.reading_at) -
+              julianday(t.waktu_sebelumnya)
+            ) * 1440
+          ),
+          1
+        )
+        FROM (
+          SELECT
+            reading_at,
+            LAG(reading_at) OVER (
+              ORDER BY reading_at, id
+            ) AS waktu_sebelumnya
+          FROM readings
+        ) t
+        WHERE t.reading_at > a.reading_at
+          AND t.reading_at <= b.reading_at
+      ) AS jeda_maks_menit
+
+    FROM boundaries a
+
+    JOIN boundaries b
+      ON b.tanggal = date(a.tanggal, '+1 day')
+      AND b.urutan = 1
+
+    WHERE a.urutan = 1
+      AND a.status_sensor = 'ok'
+      AND b.status_sensor = 'ok'
+      AND b.energy_kwh >= a.energy_kwh
+
+      AND NOT EXISTS (
+        SELECT 1
+        FROM readings x
+        WHERE x.reading_at > a.reading_at
+          AND x.reading_at <= b.reading_at
+          AND (
+            x.energy_kwh < x.energi_sebelumnya
+            OR x.status_sensor != 'ok'
+          )
+      )
+
+    ORDER BY a.tanggal;
+  `).bind(ROOM_ID, DEVICE_ID).all();
+
+  return (result.results || [])
+    .map(row => ({
+      date: row.tanggal,
+      kwh: Number(row.konsumsi_harian_kwh),
+      readings: Number(row.jumlah_pembacaan),
+      max_gap_minutes:
+        row.jeda_maks_menit == null
+          ? null
+          : Number(row.jeda_maks_menit)
+    }))
+    .filter(row =>
+      row.date &&
+      Number.isFinite(row.kwh) &&
+      row.kwh >= 0
+    );
+}
+
+/**
+ * Send the latest complete daily history to the Python Container,
+ * then replace the stored seven-day forecast in D1.
+ */
+async function refreshR101Prediction(env) {
+  if (!env.ML_API_TOKEN) {
+    return {
+      ok: false,
+      status: "ml_api_token_not_configured",
+      message: "Secret ML_API_TOKEN belum dipasang pada Worker iot-energy-api."
+    };
+  }
+
+  const history = await getR101DailyHistory(env);
+
+  if (history.length < MIN_HISTORY_DAYS) {
+    return {
+      ok: true,
+      status: "insufficient_training_data",
+      model: "LinearRegression",
+      model_trained: false,
+      available_days: history.length,
+      required_days: MIN_HISTORY_DAYS,
+      message: `AI memerlukan minimal ${MIN_HISTORY_DAYS} hari data harian valid.`
+    };
+  }
+
+  let mlResponse;
+  try {
+    mlResponse = await fetch(ML_PREDICT_URL, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${env.ML_API_TOKEN}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        history: history.map(row => ({
+          date: row.date,
+          kwh: row.kwh,
+          max_gap_minutes: row.max_gap_minutes
+        }))
+      })
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      status: "ml_container_unreachable",
+      detail: error.message
+    };
+  }
+
+  let prediction;
+  try {
+    prediction = await mlResponse.json();
+  } catch {
+    return {
+      ok: false,
+      status: "invalid_ml_response",
+      http_status: mlResponse.status
+    };
+  }
+
+  if (!mlResponse.ok) {
+    return {
+      ok: false,
+      status: "ml_request_failed",
+      http_status: mlResponse.status,
+      detail: prediction
+    };
+  }
+
+  if (
+    prediction.status !== "ok" ||
+    prediction.model_trained !== true
+  ) {
+    return {
+      ...prediction,
+      saved: false,
+      history_days_sent: history.length
+    };
+  }
+
+  const forecast = prediction.daily_forecast;
+
+  if (
+    !Array.isArray(forecast) ||
+    forecast.length !== FORECAST_DAYS ||
+    forecast.some(row =>
+      !row.date ||
+      !Number.isFinite(Number(row.predicted_kwh)) ||
+      Number(row.predicted_kwh) < 0
+    )
+  ) {
+    return {
+      ok: false,
+      status: "invalid_forecast_payload",
+      message: "AI tidak mengembalikan tepat tujuh prediksi harian yang valid."
+    };
+  }
+
+  const generatedAt = new Date().toISOString();
+  const weeklyTotal = Number(prediction.weekly_total_kwh);
+
+  if (!Number.isFinite(weeklyTotal) || weeklyTotal < 0) {
+    return {
+      ok: false,
+      status: "invalid_weekly_total",
+      message: "Total prediksi mingguan dari AI tidak valid."
+    };
+  }
+
+  // Replace the previous forecast batch atomically.
+  // D1 batch executes the statements sequentially as one transaction.
+  const statements = [
+    env.DB.prepare(`
+      DELETE FROM ml_forecasts
+      WHERE room_id = ?
+        AND device_id = ?
+    `).bind(ROOM_ID, DEVICE_ID)
+  ];
+
+  for (const row of forecast) {
+    statements.push(
+      env.DB.prepare(`
+        INSERT INTO ml_forecasts (
+          room_id,
+          device_id,
+          forecast_date,
+          predicted_kwh,
+          weekly_total_kwh,
+          model,
+          training_days,
+          training_samples,
+          reliability,
+          generated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        ROOM_ID,
+        DEVICE_ID,
+        row.date,
+        Number(row.predicted_kwh),
+        weeklyTotal,
+        prediction.model || "LinearRegression",
+        Number(prediction.training_days),
+        Number(prediction.training_samples),
+        prediction.reliability || "experimental_low",
+        generatedAt
+      )
+    );
+  }
+
+  await env.DB.batch(statements);
+
+  return {
+    ...prediction,
+    saved: true,
+    generated_at: generatedAt,
+    history_days_sent: history.length,
+    saved_forecast_rows: forecast.length
+  };
+}
+
+/**
+ * Read the latest saved seven-day forecast from D1.
+ */
+async function getSavedR101Prediction(env) {
+  const result = await env.DB.prepare(`
+    SELECT
+      forecast_date,
+      predicted_kwh,
+      weekly_total_kwh,
+      model,
+      training_days,
+      training_samples,
+      reliability,
+      generated_at
+    FROM ml_forecasts
+    WHERE room_id = ?
+      AND device_id = ?
+    ORDER BY forecast_date ASC
+    LIMIT 7
+  `).bind(ROOM_ID, DEVICE_ID).all();
+
+  const rows = result.results || [];
+
+  if (rows.length === 0) {
+    return {
+      ok: true,
+      status: "no_saved_prediction",
+      room_id: ROOM_ID,
+      device_id: DEVICE_ID,
+      message: "Belum ada prediksi AI yang tersimpan. Jalankan POST /api/predictions/r101/refresh."
+    };
+  }
+
+  const latest = rows[0];
+
+  return {
+    ok: true,
+    status: rows.length === FORECAST_DAYS ? "ok" : "incomplete_saved_forecast",
+    room_id: ROOM_ID,
+    device_id: DEVICE_ID,
+    forecast_type: "weekly_7_day",
+    model_type: "machine_learning",
+    model: latest.model,
+    model_trained: true,
+    training_days: latest.training_days,
+    training_samples: latest.training_samples,
+    reliability: latest.reliability,
+    generated_at: latest.generated_at,
+    forecast_start_date: rows[0].forecast_date,
+    forecast_end_date: rows[rows.length - 1].forecast_date,
+    weekly_total_kwh: latest.weekly_total_kwh,
+    daily_forecast: rows.map((row, index) => ({
+      day: index + 1,
+      date: row.forecast_date,
+      predicted_kwh: row.predicted_kwh
+    }))
+  };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+
+    if (method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders
+      });
+    }
+
+    try {
+      // 1. HEALTH CHECK
+      if (path === "/api/health" && method === "GET") {
+        const db = await env.DB
+          .prepare("SELECT 1 AS db_ok")
+          .first();
+
+        return jsonResponse({
+          ok: true,
+          service: "monitoring-energi-api",
+          database: db?.db_ok === 1 ? "connected" : "unknown",
+          ml_api_token_configured: Boolean(env.ML_API_TOKEN)
+        });
+      }
+
+      // 2. RECEIVE ESP32 DATA
+      if (path === "/api/telemetry" && method === "POST") {
+        if (!env.DEVICE_TOKEN) {
+          return jsonResponse({
+            ok: false,
+            error: "device_token_not_configured"
+          }, 500);
+        }
+
+        const auth = request.headers.get("Authorization");
+
+        if (auth !== `Bearer ${env.DEVICE_TOKEN}`) {
+          return jsonResponse({
+            ok: false,
+            error: "unauthorized"
+          }, 401);
+        }
+
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return jsonResponse({
+            ok: false,
+            error: "invalid_json"
+          }, 400);
+        }
+
+        const device_id = String(body.device_id || "").trim();
+        const room_id = String(body.room_id || "").trim();
+
+        const fields = [
+          "voltage",
+          "current",
+          "power",
+          "energy_kwh",
+          "frequency",
+          "power_factor"
+        ];
+
+        if (!device_id || !room_id) {
+          return jsonResponse({
+            ok: false,
+            error: "device_id_and_room_id_required"
+          }, 400);
+        }
+
+        for (const field of fields) {
+          if (
+            typeof body[field] !== "number" ||
+            !Number.isFinite(body[field])
+          ) {
+            return jsonResponse({
+              ok: false,
+              error: `invalid_${field}`
+            }, 400);
+          }
+        }
+
+        if (
+          body.voltage < 0 ||
+          body.current < 0 ||
+          body.energy_kwh < 0 ||
+          body.frequency < 0 ||
+          body.power_factor < 0 ||
+          body.power_factor > 1
+        ) {
+          return jsonResponse({
+            ok: false,
+            error: "measurement_out_of_range"
+          }, 400);
+        }
+
+        const reading_at = String(body.reading_at || "");
+
+        if (!Number.isFinite(Date.parse(reading_at))) {
+          return jsonResponse({
+            ok: false,
+            error: "invalid_reading_at"
+          }, 400);
+        }
+
+        const sensor_status =
+          String(body.sensor_status || "ok").slice(0, 30);
+
+        const result = await env.DB.prepare(`
+          INSERT INTO telemetry (
+            device_id,
+            room_id,
+            voltage,
+            current,
+            power,
+            energy_kwh,
+            frequency,
+            power_factor,
+            sensor_status,
+            reading_at
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(device_id, reading_at) DO NOTHING
+        `).bind(
+          device_id,
+          room_id,
+          body.voltage,
+          body.current,
+          body.power,
+          body.energy_kwh,
+          body.frequency,
+          body.power_factor,
+          sensor_status,
+          reading_at
+        ).run();
+
+        return jsonResponse({
+          ok: true,
+          inserted: result.meta.changes > 0,
+          message: result.meta.changes > 0
+            ? "Data berhasil disimpan"
+            : "Data duplikat diabaikan",
+          device_id,
+          room_id
+        }, 201);
+      }
+
+      // 3. LATEST SENSOR DATA
+      if (path === "/api/telemetry/latest" && method === "GET") {
+        const room = url.searchParams.get("room_id");
+
+        const statement = room
+          ? env.DB.prepare(`
+              SELECT * FROM telemetry
+              WHERE room_id = ?
+              ORDER BY reading_at DESC
+              LIMIT 1
+            `).bind(room)
+          : env.DB.prepare(`
+              SELECT * FROM telemetry
+              ORDER BY reading_at DESC
+              LIMIT 1
+            `);
+
+        const data = await statement.first();
+
+        return jsonResponse({
+          ok: true,
+          data
+        });
+      }
+
+      // 4. HISTORICAL SENSOR DATA
+      if (path === "/api/telemetry/history" && method === "GET") {
+        const room = url.searchParams.get("room_id");
+
+        const requestedLimit = Number(
+          url.searchParams.get("limit") || 50
+        );
+
+        const limit = Number.isFinite(requestedLimit)
+          ? Math.max(1, Math.min(200, Math.floor(requestedLimit)))
+          : 50;
+
+        const statement = room
+          ? env.DB.prepare(`
+              SELECT * FROM telemetry
+              WHERE room_id = ?
+              ORDER BY reading_at DESC
+              LIMIT ?
+            `).bind(room, limit)
+          : env.DB.prepare(`
+              SELECT * FROM telemetry
+              ORDER BY reading_at DESC
+              LIMIT ?
+            `).bind(limit);
+
+        const { results } = await statement.all();
+
+        return jsonResponse({
+          ok: true,
+          total: results.length,
+          data: results
+        });
+      }
+
+      // 5. DASHBOARD SUMMARY
+      if (path === "/api/summary" && method === "GET") {
+        const summary = await env.DB.prepare(`
+          SELECT
+            COUNT(*) AS total_readings,
+            COUNT(DISTINCT device_id) AS total_devices,
+            MAX(reading_at) AS last_reading_at,
+            AVG(power) AS average_power,
+            MAX(power) AS peak_power
+          FROM telemetry
+        `).first();
+
+        return jsonResponse({
+          ok: true,
+          data: summary
+        });
+      }
+
+      // 6. READ THE LATEST SAVED AI FORECAST
+      if (path === "/api/predictions/r101" && method === "GET") {
+        const saved = await getSavedR101Prediction(env);
+        return jsonResponse(saved);
+      }
+
+      // 7. MANUALLY REFRESH AI FORECAST
+      // Protected by the same ML_API_TOKEN used for API-to-AI authentication.
+      if (
+        path === "/api/predictions/r101/refresh" &&
+        method === "POST"
+      ) {
+        if (!isAuthorized(request, env.ML_API_TOKEN)) {
+          return jsonResponse({
+            ok: false,
+            error: "unauthorized"
+          }, 401);
+        }
+
+        const refreshed = await refreshR101Prediction(env);
+        return jsonResponse(refreshed, refreshed.ok ? 200 : 502);
+      }
+
+      // 8. ENDPOINT NOT FOUND
+      return jsonResponse({
+        ok: false,
+        error: "endpoint_not_found"
+      }, 404);
+
+    } catch (error) {
+      return jsonResponse({
+        ok: false,
+        error: "internal_server_error",
+        detail: error.message
+      }, 500);
+    }
+  },
+
+  // Daily automatic model refresh.
+  // Cron expression is configured in wrangler.jsonc:
+  // "15 17 * * *" = 00:15 WIB every day (Cloudflare cron uses UTC).
+  async scheduled(controller, env, ctx) {
+    const result = await refreshR101Prediction(env);
+
+    console.log("R101 daily AI forecast refresh:", JSON.stringify({
+      cron: controller.cron,
+      status: result.status,
+      ok: result.ok,
+      training_days: result.training_days,
+      training_samples: result.training_samples,
+      saved: result.saved,
+      detail: result.detail || result.message || null
+    }));
+
+    if (!result.ok) {
+      throw new Error(
+        `R101 AI forecast refresh failed: ${result.status || "unknown_error"}`
+      );
+    }
+  }
+};

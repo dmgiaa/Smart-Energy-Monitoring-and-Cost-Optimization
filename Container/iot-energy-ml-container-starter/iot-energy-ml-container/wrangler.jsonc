@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "iot-energy-ml",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "containers": [
+    {
+      "class_name": "MLContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ML_CONTAINER",
+        "class_name": "MLContainer"
+      }
+    ]
+  },
+  "exports": {
+    "MLContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}
