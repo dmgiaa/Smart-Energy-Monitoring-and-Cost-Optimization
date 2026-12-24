@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Android build
+.gradle/
+build/
+*/build/
+
+# Capacitor
+.capacitor/
+
+# Temporary files
+*.log
+.DS_Store
+
+# IDE
+.idea/
+.vscode/

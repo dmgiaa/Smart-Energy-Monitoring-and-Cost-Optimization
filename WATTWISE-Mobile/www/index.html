@@ -1,0 +1,2080 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1730">
+  <title>IoT Energy Monitoring | R101</title>
+  <style>
+    :root {
+      --bg:#f3f6fb; --panel:#fff; --ink:#152238; --muted:#6b7890;
+      --line:#e6ebf2; --navy:#0b1730; --blue:#246bfe; --cyan:#12b8c5;
+      --green:#159b68; --red:#d84a55; --amber:#b7791f;
+      --shadow:0 10px 28px rgba(21,34,56,.06); --radius:17px;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif; }
+    .shell { min-height:100vh; display:grid; grid-template-columns:240px 1fr; }
+    aside { background:var(--navy); color:#fff; padding:26px 18px; display:flex; flex-direction:column; gap:28px; }
+    .brand { display:flex; align-items:center; gap:12px; padding:0 8px; }
+    .brand-mark { width:39px; height:39px; border-radius:12px; display:grid; place-items:center; background:linear-gradient(135deg,#2875ff,#11bdc6); font-weight:900; }
+    .brand strong { display:block; font-size:13px; letter-spacing:.08em; }
+    .brand small { color:#9eabc2; font-size:11px; }
+    .nav-label { color:#74839d; font-size:10px; letter-spacing:.15em; padding:0 12px; text-transform:uppercase; margin-bottom:8px; }
+    .nav-list { display:grid; gap:5px; }
+    .nav-item { display:flex; gap:12px; align-items:center; color:#c8d2e3; padding:12px; border-radius:11px; font-size:13px; width:100%; border:0; background:transparent; text-align:left; cursor:pointer; font-family:inherit; transition:background .15s,color .15s; }
+    .nav-item:hover { background:#142747; color:#fff; }
+    .nav-item.active { background:#1b3158; color:#fff; }
+    .nav-item:focus-visible,.btn:focus-visible,select:focus-visible { outline:3px solid #8bb4ff; outline-offset:2px; }
+    .nav-icon { width:20px; text-align:center; font-size:16px; }
+    .side-foot { margin-top:auto; border-top:1px solid #253653; padding:16px 8px 0; color:#9eabc2; font-size:11px; line-height:1.6; }
+    main { min-width:0; padding:30px clamp(18px,3vw,42px) 40px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:28px; }
+    .eyebrow { color:var(--blue); font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { margin:6px 0 5px; font-size:clamp(24px,3vw,32px); letter-spacing:-.04em; }
+    .sub { color:var(--muted); font-size:13px; }
+    .top-right { display:flex; align-items:center; gap:12px; }
+    .clock { text-align:right; font-variant-numeric:tabular-nums; }
+    .clock strong { display:block; font-size:15px; }
+    .clock small { color:var(--muted); font-size:11px; }
+    .status { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); background:#fff; padding:9px 12px; border-radius:999px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .dot { width:8px; height:8px; border-radius:50%; background:#9aa5b5; }
+    .status.online .dot { background:var(--green); box-shadow:0 0 0 4px #e3f6ee; }
+    .status.offline .dot { background:var(--red); box-shadow:0 0 0 4px #fdebed; }
+    .status.loading .dot { background:var(--amber); }
+    .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+    .metric { padding:18px 18px 16px; min-height:126px; }
+    .metric-head { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:12px; }
+    .metric-icon { width:31px; height:31px; border-radius:10px; display:grid; place-items:center; background:#edf3ff; color:var(--blue); font-size:15px; }
+    .metric-value { margin-top:14px; font-size:27px; line-height:1; font-weight:760; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+    .metric-unit { color:var(--muted); font-size:11px; margin-left:4px; font-weight:600; }
+    .metric-foot { margin-top:8px; color:#8a96a8; font-size:10px; }
+    .section-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr); gap:14px; margin-top:16px; }
+    .panel { padding:20px; min-width:0; }
+    .panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px; }
+    h2 { margin:0; font-size:15px; letter-spacing:-.02em; }
+    .panel-note { color:var(--muted); font-size:11px; margin-top:5px; }
+    .tag { background:#eef4ff; color:#3768bd; padding:6px 9px; border-radius:8px; font-size:10px; font-weight:700; white-space:nowrap; }
+    canvas { display:block; width:100%; height:230px; }
+    .summary-list { display:grid; gap:12px; }
+    .summary-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); }
+    .summary-row:last-child { border-bottom:0; }
+    .summary-row span { color:var(--muted); font-size:12px; }
+    .summary-row strong { font-size:14px; font-variant-numeric:tabular-nums; text-align:right; }
+    .table-panel { margin-top:16px; padding:20px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; min-width:720px; }
+    th { text-align:left; color:#8490a2; font-size:10px; text-transform:uppercase; letter-spacing:.08em; padding:12px 10px; border-bottom:1px solid var(--line); }
+    td { padding:13px 10px; border-bottom:1px solid #f0f2f6; font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    tbody tr:last-child td { border-bottom:0; }
+    .sensor-ok { color:var(--green); font-weight:700; }
+    .empty { text-align:center; color:var(--muted); padding:28px; }
+    .footer { color:#9aa4b3; font-size:10px; text-align:center; margin-top:20px; }
+    .error-banner { display:none; margin:0 0 16px; padding:12px 14px; border-radius:12px; color:#9b333c; background:#fff0f1; border:1px solid #f7d6d9; font-size:12px; }
+    .page-view { display:none; }
+    .page-view.active { display:block; }
+    .toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .toolbar label { color:var(--muted); font-size:12px; }
+    select { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:9px; padding:9px 11px; font:inherit; font-size:12px; }
+    .btn { border:0; border-radius:9px; padding:10px 14px; background:var(--blue); color:#fff; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+    .btn:hover { filter:brightness(.96); }
+    .btn:disabled { opacity:.6; cursor:wait; }
+    .info-strip { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:14px; padding:13px 15px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--muted); font-size:11px; }
+    .info-strip strong { color:var(--ink); }
+    /* Weekly forecast page */
+    .forecast-hero { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(220px,.8fr); gap:18px; padding:24px; background:linear-gradient(125deg,#102344,#173c70); color:#fff; overflow:hidden; }
+    .forecast-hero .eyebrow { color:#9fc3ff; }
+    .forecast-hero h2 { margin-top:7px; font-size:18px; color:#fff; }
+    .forecast-hero .panel-note { color:#c0cde1; line-height:1.6; max-width:620px; }
+    .forecast-total { align-self:center; padding:18px 20px; border:1px solid rgba(255,255,255,.18); border-radius:14px; background:rgba(255,255,255,.08); }
+    .forecast-total small { display:block; color:#c0cde1; font-size:11px; }
+    .forecast-total strong { display:block; margin-top:7px; font-size:clamp(27px,4vw,38px); letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+    .forecast-total span { color:#c0cde1; font-size:11px; }
+    .forecast-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:14px; }
+    .forecast-metric { padding:15px 16px; }
+    .forecast-metric > span { display:block; color:var(--muted); font-size:11px; }
+    .forecast-metric strong { display:block; margin-top:8px; font-size:15px; overflow-wrap:anywhere; }
+    .forecast-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr); gap:14px; margin-top:14px; }
+    .forecast-table { min-width:520px; }
+    .forecast-table td:last-child,.forecast-table th:last-child { text-align:right; }
+    .forecast-day { font-weight:700; color:var(--ink); }
+    .forecast-value { font-weight:750; color:#246bfe; }
+    .forecast-status { display:inline-flex; align-items:center; border-radius:999px; padding:5px 9px; font-size:10px; font-weight:800; }
+    .forecast-status.low { color:#94600d; background:#fff4d9; }
+    .forecast-status.medium { color:#2363b5; background:#eaf3ff; }
+    .forecast-status.high { color:#16734f; background:#e4f7ee; }
+    .forecast-message { padding:13px 15px; border:1px solid #f0dfb8; background:#fff9e9; color:#765315; border-radius:12px; font-size:11px; line-height:1.6; }
+    .forecast-message.error { border-color:#f2d0d3; background:#fff1f2; color:#963c45; }
+    .forecast-message.good { border-color:#cdebdc; background:#effaf4; color:#246b4d; }
+    .forecast-meta { color:var(--muted); font-size:11px; line-height:1.7; }
+    .forecast-model-table { min-width:480px; }
+    .forecast-model-table td:nth-child(n+2),.forecast-model-table th:nth-child(n+2) { text-align:right; }
+    .forecast-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    @media (max-width:1050px) { .forecast-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .forecast-layout { grid-template-columns:1fr; } }
+    @media (max-width:700px) { .forecast-hero { grid-template-columns:1fr; padding:18px; } .forecast-total { padding:15px; } .forecast-metrics { gap:9px; } .forecast-metric { padding:13px; } }
+    @media (max-width:1050px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .section-grid { grid-template-columns:1fr; } }
+    @media (max-width:700px) {
+      .shell { grid-template-columns:1fr; }
+      aside { padding:13px 14px; gap:12px; }
+      .brand { padding:0; } .brand-mark { width:34px;height:34px; }
+      aside > div:nth-child(2) { min-width:0; flex:1; }
+      .nav-label,.side-foot { display:none; }
+      .nav-list { display:flex; gap:5px; overflow-x:auto; padding:2px 0; }
+      .nav-item { width:auto; flex:0 0 auto; padding:10px; font-size:11px; }
+      .nav-icon { width:auto; }
+      main { padding:22px 14px 30px; }
+      .topbar { align-items:flex-start; flex-direction:column; margin-bottom:20px; }
+      .top-right { width:100%; justify-content:space-between; }
+      .metric { padding:15px; min-height:112px; }
+      .metric-value { font-size:23px; }
+      .panel,.table-panel { padding:16px; }
+    }
+    @media (max-width:390px) { .grid { gap:9px; } .metric-head { font-size:10px; } .metric-value { font-size:20px; } }
+
+    .auth-hidden { display:none !important; }
+    .login-screen { min-height:100vh; display:grid; place-items:center; padding:24px; background:radial-gradient(circle at top left,#dce9ff 0,transparent 38%),linear-gradient(135deg,#f3f6fb,#eaf0f8); }
+    .login-card { width:min(100%,440px); background:#fff; border:1px solid var(--line); border-radius:22px; box-shadow:0 24px 70px rgba(21,34,56,.12); padding:34px; }
+    .login-brand { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
+    .login-brand .brand-mark { width:46px; height:46px; }
+    .login-card h1 { margin:0 0 8px; font-size:27px; }
+    .login-copy { color:var(--muted); font-size:13px; line-height:1.6; margin:0 0 24px; }
+    .login-form { display:grid; gap:13px; }
+    .login-form label { font-size:12px; font-weight:700; color:#34445d; }
+    .login-form input { width:100%; margin-top:7px; padding:12px 13px; border:1px solid #dce3ed; border-radius:10px; font:inherit; font-size:14px; outline:none; }
+    .login-form input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(36,107,254,.12); }
+    .login-submit { width:100%; border:0; border-radius:11px; padding:13px 16px; background:var(--blue); color:#fff; font:inherit; font-size:13px; font-weight:800; cursor:pointer; margin-top:5px; }
+    .login-submit:hover { background:#1558df; }
+    .login-error { display:none; padding:10px 12px; border-radius:9px; background:#fff0f1; color:#b42332; font-size:12px; line-height:1.5; }
+    .login-foot { margin-top:20px; color:#8793a5; font-size:11px; line-height:1.6; text-align:center; }
+    .user-area { display:flex; align-items:center; gap:9px; }
+    .user-chip { display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); padding:7px 10px; border-radius:999px; font-size:11px; }
+    .user-avatar { width:27px; height:27px; display:grid; place-items:center; border-radius:50%; background:#edf3ff; color:var(--blue); font-weight:800; }
+    .user-meta strong { display:block; font-size:11px; }
+    .user-meta small { display:block; color:var(--muted); font-size:10px; }
+    .logout-btn { border:1px solid var(--line); background:#fff; color:#34445d; padding:9px 11px; border-radius:9px; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }
+    .logout-btn:hover { background:#f8fafc; }
+    .technician-diagnostics { margin-top:16px; }
+    .diagnostic-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .diagnostic-item { background:#f7f9fc; border:1px solid var(--line); border-radius:12px; padding:13px; min-width:0; }
+    .diagnostic-item span { display:block; color:var(--muted); font-size:10px; margin-bottom:7px; }
+    .diagnostic-item strong { display:block; font-size:13px; overflow-wrap:anywhere; }
+    [hidden] { display:none !important; }
+    @media (max-width:760px) {
+      .top-right { flex-wrap:wrap; justify-content:flex-end; }
+      .user-area { order:3; width:100%; justify-content:flex-end; }
+      .diagnostic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .login-card { padding:26px 22px; }
+    }
+
+  
+    /* VISUAL UPDATE: ambient grid, smooth motion, and light/dark themes */
+    body {
+      transition: background-color .28s ease, color .28s ease;
+      background-image:
+        radial-gradient(ellipse at 12% 8%, rgba(36,107,254,.075), transparent 34%),
+        radial-gradient(ellipse at 88% 82%, rgba(18,184,197,.07), transparent 32%);
+      background-attachment: fixed;
+    }
+    body::before {
+      content:"";
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      opacity:.22;
+      background-image:
+        linear-gradient(rgba(72,119,190,.10) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(72,119,190,.10) 1px, transparent 1px);
+      background-size:42px 42px;
+      mask-image:linear-gradient(to bottom, black, transparent 88%);
+    }
+    .shell, .login-screen { position:relative; z-index:1; }
+    .shell { background:transparent; }
+    main { position:relative; }
+    .card {
+      transition: transform .22s ease, box-shadow .22s ease, background-color .28s ease, border-color .28s ease;
+      animation: card-enter .48s both;
+    }
+    .grid .metric:nth-child(2) { animation-delay:.035s; }
+    .grid .metric:nth-child(3) { animation-delay:.07s; }
+    .grid .metric:nth-child(4) { animation-delay:.105s; }
+    .grid .metric:nth-child(5) { animation-delay:.14s; }
+    .grid .metric:nth-child(6) { animation-delay:.175s; }
+    .grid .metric:nth-child(7) { animation-delay:.21s; }
+    .grid .metric:nth-child(8) { animation-delay:.245s; }
+    .card:hover {
+      transform:translateY(-3px);
+      box-shadow:0 16px 34px rgba(21,34,56,.11);
+    }
+    .brand-mark { box-shadow:0 8px 22px rgba(36,107,254,.24); }
+    .login-card { animation: login-enter .55s cubic-bezier(.2,.8,.2,1) both; }
+    .page-view.active { animation: page-enter .32s ease both; }
+    .nav-item { transition:background .2s ease, color .2s ease, transform .2s ease; }
+    .nav-item:hover { transform:translateX(3px); }
+    .theme-toggle {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      border:1px solid var(--line);
+      background:var(--panel);
+      color:var(--ink);
+      border-radius:10px;
+      padding:9px 11px;
+      font:inherit;
+      font-size:11px;
+      font-weight:750;
+      cursor:pointer;
+      white-space:nowrap;
+      box-shadow:0 4px 12px rgba(21,34,56,.045);
+      transition:transform .18s ease, background .25s ease, border-color .25s ease, color .25s ease;
+    }
+    .theme-toggle:hover { transform:translateY(-2px); }
+    .theme-toggle:active { transform:scale(.97); }
+    .theme-toggle-icon { font-size:15px; line-height:1; }
+    .login-brand .theme-toggle { margin-left:auto; }
+    .dashboard-theme-toggle { padding:8px 10px; }
+    .theme-toggle:focus-visible { outline:3px solid rgba(36,107,254,.35); outline-offset:2px; }
+
+    @keyframes card-enter {
+      from { opacity:0; transform:translateY(10px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+    @keyframes login-enter {
+      from { opacity:0; transform:translateY(16px) scale(.985); }
+      to { opacity:1; transform:translateY(0) scale(1); }
+    }
+    @keyframes page-enter {
+      from { opacity:0; transform:translateY(7px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+
+    body[data-theme="dark"] {
+      color-scheme:dark;
+      --bg:#081321;
+      --panel:#111f31;
+      --ink:#e8f0fb;
+      --muted:#9aabc0;
+      --line:#263950;
+      --navy:#050d1a;
+      --blue:#69a0ff;
+      --cyan:#39d2dc;
+      --green:#45c995;
+      --red:#ff7782;
+      --amber:#f2bd61;
+      --shadow:0 12px 30px rgba(0,0,0,.22);
+      background-image:
+        radial-gradient(ellipse at 12% 8%, rgba(36,107,254,.16), transparent 35%),
+        radial-gradient(ellipse at 88% 82%, rgba(18,184,197,.11), transparent 32%);
+    }
+    body[data-theme="dark"]::before {
+      opacity:.17;
+      background-image:
+        linear-gradient(rgba(113,157,218,.13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(113,157,218,.13) 1px, transparent 1px);
+    }
+    body[data-theme="dark"] aside { background:#050d1a; border-right:1px solid #1b2b40; }
+    body[data-theme="dark"] .nav-item { color:#b8c8dc; }
+    body[data-theme="dark"] .nav-item:hover { background:#14263d; color:#fff; }
+    body[data-theme="dark"] .nav-item.active { background:linear-gradient(110deg,#183965,#16334d); color:#fff; box-shadow:inset 3px 0 #69a0ff; }
+    body[data-theme="dark"] .side-foot { border-color:#1d3048; }
+    body[data-theme="dark"] .status,
+    body[data-theme="dark"] .user-chip,
+    body[data-theme="dark"] .logout-btn,
+    body[data-theme="dark"] .theme-toggle,
+    body[data-theme="dark"] select,
+    body[data-theme="dark"] .info-strip {
+      background:#14243a;
+      color:var(--ink);
+      border-color:var(--line);
+    }
+    body[data-theme="dark"] .metric-icon,
+    body[data-theme="dark"] .user-avatar,
+    body[data-theme="dark"] .tag {
+      background:#1b3556;
+      color:#9fc2ff;
+    }
+    body[data-theme="dark"] .metric-foot,
+    body[data-theme="dark"] .footer { color:#879bb4; }
+    body[data-theme="dark"] th { color:#9aabc0; border-color:var(--line); }
+    body[data-theme="dark"] td { border-color:var(--line); }
+    body[data-theme="dark"] .diagnostic-item { background:#14243a; border-color:var(--line); }
+    body[data-theme="dark"] .error-banner { background:#3a202b; border-color:#673342; color:#ffb7bd; }
+    body[data-theme="dark"] .login-screen {
+      background:
+        radial-gradient(circle at 12% 12%, rgba(36,107,254,.20), transparent 38%),
+        radial-gradient(circle at 90% 88%, rgba(18,184,197,.12), transparent 34%),
+        linear-gradient(135deg,#081321,#0c1a2b);
+    }
+    body[data-theme="dark"] .login-card { background:#111f31; border-color:#263950; box-shadow:0 24px 70px rgba(0,0,0,.36); }
+    body[data-theme="dark"] .login-form label { color:#c2d0e1; }
+    body[data-theme="dark"] .login-form input {
+      background:#0b1828;
+      color:#e8f0fb;
+      border-color:#30455f;
+    }
+    body[data-theme="dark"] .login-form input::placeholder { color:#71859f; }
+    body[data-theme="dark"] .login-form input:focus { border-color:#69a0ff; box-shadow:0 0 0 3px rgba(105,160,255,.16); }
+    body[data-theme="dark"] .logout-btn:hover { background:#1b304a; }
+    body[data-theme="dark"] .forecast-status.low { color:#f3ca7c; background:#3b3020; }
+    body[data-theme="dark"] .forecast-status.medium { color:#a9ccff; background:#1b3556; }
+    body[data-theme="dark"] .forecast-status.high { color:#83e0b7; background:#173b32; }
+    body[data-theme="dark"] .forecast-message { background:#352d1e; border-color:#65502b; color:#f2d28e; }
+    body[data-theme="dark"] .forecast-message.error { background:#3a202b; border-color:#673342; color:#ffb7bd; }
+    body[data-theme="dark"] .forecast-message.good { background:#173b32; border-color:#285b4c; color:#9be8c8; }
+    body[data-theme="dark"] .status.online .dot { box-shadow:0 0 0 4px rgba(69,201,149,.15); }
+    body[data-theme="dark"] .status.offline .dot { box-shadow:0 0 0 4px rgba(255,119,130,.15); }
+    body[data-theme="dark"] .card:hover { box-shadow:0 18px 36px rgba(0,0,0,.30); }
+    body[data-theme="dark"] .forecast-value { color:#8bb7ff; }
+
+    @media (max-width:760px) {
+      .login-brand { flex-wrap:wrap; }
+      .login-brand .theme-toggle { margin-left:auto; }
+      .dashboard-theme-toggle .theme-toggle-label { display:none; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+    }
+
+  
+    /* WATTWISE VISUAL IDENTITY — Smart Home Energy Intelligence */
+    :root {
+      --blue:#286dff;
+      --cyan:#16bfc9;
+      --violet:#7868f5;
+    }
+    .brand-mark {
+      position:relative;
+      overflow:hidden;
+      color:#fff;
+      font-size:21px;
+      box-shadow:0 7px 22px rgba(40,109,255,.28);
+    }
+    .brand-mark::after {
+      content:"";
+      position:absolute;
+      width:34px;height:70px;
+      top:-22px;left:-48px;
+      transform:rotate(28deg);
+      background:rgba(255,255,255,.28);
+      animation:brand-shine 5.5s ease-in-out infinite;
+    }
+    .brand strong { font-size:14px; letter-spacing:.13em; }
+    .brand small { display:block; margin-top:3px; letter-spacing:.025em; }
+    .login-screen {
+      min-height:100vh;
+      display:grid;
+      grid-template-columns:minmax(360px,560px) minmax(360px,450px);
+      align-items:center;
+      justify-content:center;
+      gap:clamp(28px,5vw,78px);
+      padding:42px clamp(22px,5vw,70px);
+      overflow:hidden;
+      position:relative;
+    }
+    .login-showcase {
+      position:relative;
+      max-width:560px;
+      width:100%;
+      color:#f4f8ff;
+      padding:18px 0;
+      animation:showcase-enter .75s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .showcase-kicker,.banner-kicker {
+      display:flex;align-items:center;gap:9px;
+      color:#73dce9;font-size:10px;font-weight:850;letter-spacing:.19em;
+    }
+    .live-pulse,.chip-pulse {
+      width:8px;height:8px;border-radius:50%;
+      background:#4de0c0;box-shadow:0 0 0 5px rgba(77,224,192,.12),0 0 16px rgba(77,224,192,.7);
+      animation:status-pulse 2s ease-out infinite;
+    }
+    .showcase-title {
+      margin-top:23px;
+      font-size:clamp(38px,5vw,62px);
+      line-height:1.03;
+      letter-spacing:-.055em;
+      font-weight:850;
+    }
+    .showcase-title span {
+      background:linear-gradient(95deg,#78aaff 8%,#4fe1df 75%);
+      color:transparent;background-clip:text;-webkit-background-clip:text;
+    }
+    .showcase-copy {
+      max-width:480px;margin:18px 0 8px;
+      color:#aebfd5;font-size:14px;line-height:1.8;
+    }
+    .showcase-visual {
+      height:265px;max-width:500px;position:relative;
+      margin:4px 0 0;display:grid;place-items:center;
+      isolation:isolate;
+    }
+    .energy-house { position:relative;z-index:2;width:min(100%,440px);height:100%;overflow:visible;filter:drop-shadow(0 10px 28px rgba(43,143,255,.18)); }
+    .house-fill { animation:house-breathe 4s ease-in-out infinite; }
+    .energy-flow { animation:flow-dash 3.5s linear infinite; }
+    .energy-dot { filter:drop-shadow(0 0 7px #7df4ff);animation:dot-glow 2s ease-in-out infinite; }
+    .energy-dot-delay { animation-delay:1s; }
+    .visual-orbit {
+      position:absolute;border:1px solid rgba(116,178,255,.18);
+      border-radius:50%;transform:rotate(-18deg);
+    }
+    .orbit-one { width:420px;height:170px; }
+    .orbit-two { width:350px;height:220px;transform:rotate(32deg);border-color:rgba(53,216,221,.14); }
+    .visual-node {
+      position:absolute;z-index:3;display:grid;justify-items:center;gap:3px;
+      padding:9px 12px;border:1px solid rgba(132,186,255,.25);
+      border-radius:13px;background:rgba(13,35,64,.75);
+      box-shadow:0 10px 30px rgba(0,0,0,.15);backdrop-filter:blur(8px);
+      animation:node-float 4s ease-in-out infinite;
+    }
+    .visual-node span { color:#f7d36b;font-size:20px; }
+    .visual-node small { color:#a8c4e8;font-size:8px;font-weight:850;letter-spacing:.13em; }
+    .node-left { left:2%;top:45px; }
+    .node-right { right:1%;bottom:37px;animation-delay:1.2s; }
+    .node-right span { color:#63e5df; }
+    .visual-caption {
+      position:absolute;bottom:4px;left:50%;transform:translateX(-50%);
+      display:flex;align-items:center;gap:8px;color:#7897bd;
+      font-size:8px;font-weight:800;letter-spacing:.22em;white-space:nowrap;
+    }
+    .caption-line { width:24px;height:1px;background:#39d5df; }
+    .showcase-features { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px; }
+    .showcase-features>div {
+      min-width:0;padding:12px;border:1px solid rgba(132,174,224,.17);
+      border-radius:13px;background:rgba(15,36,64,.55);
+      backdrop-filter:blur(10px);
+    }
+    .feature-icon {
+      display:grid;place-items:center;width:25px;height:25px;margin-bottom:9px;
+      border-radius:8px;background:rgba(71,139,255,.18);color:#8fc1ff;font-size:15px;
+    }
+    .showcase-features strong { display:block;color:#e7f1ff;font-size:10px; }
+    .showcase-features small { display:block;margin-top:4px;color:#829dbd;font-size:9px; }
+    .showcase-footer {
+      display:flex;gap:10px;align-items:center;margin-top:20px;
+      color:#718eaf;font-size:8px;font-weight:800;letter-spacing:.2em;
+    }
+    .showcase-footer span:nth-child(even) { color:#35cbd7; }
+    .login-card {
+      position:relative;z-index:2;width:min(100%,450px);
+      border-radius:25px;padding:34px;
+      box-shadow:0 28px 85px rgba(18,38,68,.16);
+      backdrop-filter:blur(16px);
+    }
+    .login-card::before {
+      content:"";position:absolute;left:34px;right:34px;top:0;height:3px;
+      border-radius:0 0 8px 8px;background:linear-gradient(90deg,#286dff,#20cbd1,#7868f5);
+    }
+    .login-card h1 { font-size:26px;letter-spacing:-.04em; }
+    .login-brand { margin-bottom:30px; }
+    .login-brand>div:nth-child(2) strong { letter-spacing:.15em; }
+    .login-copy { line-height:1.75; }
+    .login-submit {
+      background:linear-gradient(100deg,#286dff,#397cf5 52%,#18bfc9);
+      box-shadow:0 9px 20px rgba(40,109,255,.2);
+      transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;
+    }
+    .login-submit:hover { transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 13px 25px rgba(40,109,255,.28); }
+    .energy-banner {
+      position:relative;display:flex;align-items:center;justify-content:space-between;
+      gap:20px;min-height:174px;margin:0 0 22px;padding:25px 28px;
+      border-radius:21px;overflow:hidden;isolation:isolate;
+      color:#f5f9ff;background:linear-gradient(112deg,#102b50 0%,#123b68 52%,#075c70 100%);
+      box-shadow:0 15px 38px rgba(15,58,100,.16);
+    }
+    .energy-banner::before {
+      content:"";position:absolute;inset:0;z-index:-1;opacity:.24;
+      background-image:linear-gradient(rgba(157,204,255,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(157,204,255,.17) 1px,transparent 1px);
+      background-size:27px 27px;mask-image:linear-gradient(90deg,black,transparent 88%);
+    }
+    .banner-copy { position:relative;z-index:2;max-width:660px; }
+    .banner-kicker { font-size:9px;color:#80e8eb; }
+    .banner-kicker-icon { display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(255,211,99,.15);color:#ffd36b;font-size:13px; }
+    .energy-banner h2 { margin:10px 0 7px;font-size:clamp(21px,2.4vw,29px);letter-spacing:-.045em; }
+    .energy-banner p { max-width:560px;margin:0;color:#b8cce2;font-size:11px;line-height:1.65; }
+    .banner-tags { display:flex;gap:15px;flex-wrap:wrap;margin-top:15px; }
+    .banner-tags span { display:flex;align-items:center;gap:6px;color:#d3e5f7;font-size:9px;font-weight:650; }
+    .tag-dot { width:6px;height:6px;border-radius:50%;display:inline-block; }
+    .tag-dot.blue { background:#77aaff;box-shadow:0 0 9px #77aaff; }
+    .tag-dot.cyan { background:#4de0df;box-shadow:0 0 9px #4de0df; }
+    .tag-dot.violet { background:#a59aff;box-shadow:0 0 9px #a59aff; }
+    .banner-art { position:relative;flex:0 0 280px;height:145px;display:grid;place-items:center; }
+    .banner-grid { position:absolute;inset:0;background-image:linear-gradient(rgba(174,219,255,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(174,219,255,.13) 1px,transparent 1px);background-size:19px 19px;mask-image:radial-gradient(ellipse,black,transparent 72%); }
+    .banner-glow { position:absolute;width:160px;height:120px;border-radius:50%;background:#23c7d1;filter:blur(55px);opacity:.2; }
+    .banner-svg { position:relative;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 12px rgba(71,221,232,.17)); }
+    .banner-house { fill:rgba(40,138,196,.08);stroke:#83c9ff;stroke-width:2; }
+    .banner-roof { fill:none;stroke:#72e6e1;stroke-width:3;stroke-linecap:round;stroke-linejoin:round; }
+    .banner-bolt { fill:#ffd36b;stroke:#fff0ad;stroke-width:1.5;filter:drop-shadow(0 0 7px rgba(255,211,107,.7)); }
+    .banner-wave { fill:none;stroke:#42e1e0;stroke-width:2;stroke-dasharray:5 7;stroke-linecap:round;animation:flow-dash 3s linear infinite; }
+    .banner-point { fill:#9ffff6;filter:drop-shadow(0 0 5px #9ffff6); }
+    .banner-chip {
+      position:absolute;right:0;bottom:2px;display:flex;align-items:center;gap:7px;
+      padding:7px 10px;border:1px solid rgba(162,220,255,.25);border-radius:10px;
+      background:rgba(5,30,54,.72);color:#8eabc9;font-size:8px;letter-spacing:.1em;
+    }
+    .banner-chip strong { color:#f1f8ff;font-size:10px;letter-spacing:.04em; }
+    .eyebrow { letter-spacing:.18em; }
+    .eyebrow-dot { color:#19becb;padding:0 3px; }
+    .user-avatar { font-weight:850; }
+    .dashboard-theme-toggle { text-transform:uppercase;letter-spacing:.08em; }
+    .dashboard-theme-toggle .theme-toggle-label { font-size:9px; }
+    .theme-toggle { text-transform:uppercase;letter-spacing:.08em; }
+    .theme-toggle-icon { font-size:14px; }
+    .side-foot-label { color:#58d9df;font-size:9px;font-weight:850;letter-spacing:.15em; }
+
+    @keyframes flow-dash { to { stroke-dashoffset:-64; } }
+    @keyframes status-pulse { 0% { box-shadow:0 0 0 0 rgba(77,224,192,.38),0 0 14px rgba(77,224,192,.55); } 70% { box-shadow:0 0 0 8px rgba(77,224,192,0),0 0 14px rgba(77,224,192,.25); } 100% { box-shadow:0 0 0 0 rgba(77,224,192,0),0 0 14px rgba(77,224,192,.55); } }
+    @keyframes dot-glow { 50% { opacity:.45; } }
+    @keyframes node-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+    @keyframes house-breathe { 0%,100% { opacity:.9; } 50% { opacity:1; } }
+    @keyframes brand-shine { 0%,75%,100% { left:-48px; } 35% { left:110%; } }
+    @keyframes showcase-enter { from { opacity:0;transform:translateY(18px); } to { opacity:1;transform:translateY(0); } }
+
+    /* High-contrast dark theme: deep navy canvas, brighter text, electric cyan accents. */
+    body[data-theme="dark"] {
+      --bg:#050c18;
+      --panel:#101e31;
+      --ink:#f0f6ff;
+      --muted:#a8bad0;
+      --line:#2b4260;
+      --navy:#030914;
+      --blue:#79aaff;
+      --cyan:#3de0e2;
+      --green:#55e0ad;
+      --red:#ff7f91;
+      --amber:#ffd071;
+      --shadow:0 16px 38px rgba(0,0,0,.34);
+      background-color:#050c18;
+      background-image:radial-gradient(ellipse at 80% 5%,rgba(17,117,177,.18),transparent 36%),radial-gradient(ellipse at 12% 85%,rgba(39,93,191,.13),transparent 38%);
+    }
+    body[data-theme="dark"]::before { opacity:.2;background-size:34px 34px; }
+    body[data-theme="dark"] main { background:transparent; }
+    body[data-theme="dark"] .card {
+      background:linear-gradient(145deg,#14263c 0%,#0d1a2b 100%);
+      border-color:#2c4564;
+      box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px rgba(181,215,255,.035);
+    }
+    body[data-theme="dark"] .metric-icon { background:#1d3c63;color:#9bc4ff;box-shadow:inset 0 0 0 1px rgba(121,170,255,.13); }
+    body[data-theme="dark"] .metric-value { color:#f4f8ff;text-shadow:0 0 22px rgba(99,166,255,.08); }
+    body[data-theme="dark"] .metric-foot { color:#9aafc8; }
+    body[data-theme="dark"] .panel,body[data-theme="dark"] .table-panel { background:#101e31;border-color:#2b4260; }
+    body[data-theme="dark"] .energy-banner { box-shadow:0 16px 42px rgba(0,0,0,.32),0 0 0 1px rgba(67,205,222,.1); }
+    body[data-theme="dark"] .login-screen {
+      background:radial-gradient(ellipse at 12% 18%,rgba(35,102,195,.24),transparent 40%),radial-gradient(ellipse at 88% 78%,rgba(12,163,173,.17),transparent 38%),linear-gradient(130deg,#030a15,#07182a 54%,#062536);
+    }
+    body[data-theme="dark"] .login-card { background:linear-gradient(155deg,#14263c,#0c192a);border-color:#34506f;box-shadow:0 30px 90px rgba(0,0,0,.48),0 0 40px rgba(43,126,213,.08); }
+    body[data-theme="dark"] .login-card h1 { color:#f2f7ff; }
+    body[data-theme="dark"] .login-form label { color:#cbd9eb; }
+    body[data-theme="dark"] .login-form input { background:#081526;color:#f3f8ff;border-color:#395372; }
+    body[data-theme="dark"] .login-form input::placeholder { color:#8198b5; }
+    body[data-theme="dark"] .login-form input:focus { border-color:#65c9ef;box-shadow:0 0 0 3px rgba(65,192,231,.17); }
+    body[data-theme="dark"] .theme-toggle { background:#172d47;border-color:#3b5878;color:#f0f7ff; }
+    body[data-theme="dark"] .theme-toggle:hover { background:#214366;border-color:#5a82ae; }
+    body[data-theme="dark"] .user-chip { background:#142a43;border-color:#2d4868;color:#f0f6ff; }
+    body[data-theme="dark"] .status { background:#14263c;border-color:#2e4867;color:#e7f2ff; }
+    body[data-theme="dark"] .status.offline { background:#382231;border-color:#754052;color:#ffc0c9; }
+    body[data-theme="dark"] .status.online { background:#12382f;border-color:#286b58;color:#a8f5d7; }
+    body[data-theme="dark"] .info-strip { background:#13243a;border-color:#2d4868;color:#b1c3d8; }
+    body[data-theme="dark"] .info-strip strong { color:#f1f6ff; }
+    body[data-theme="dark"] .diagnostic-item { background:#14263c;border-color:#2d4868; }
+    body[data-theme="dark"] th { color:#b5c8df; }
+    body[data-theme="dark"] td { color:#e1ebf8;border-color:#263d58; }
+    body[data-theme="dark"] .forecast-value { color:#91baff; }
+    body[data-theme="dark"] .side-foot { color:#9aafc8;border-color:#263d58; }
+    body[data-theme="dark"] .nav-item { color:#b9cbe0; }
+    body[data-theme="dark"] .nav-item.active { background:linear-gradient(105deg,#183d69,#14505c);box-shadow:inset 3px 0 #54e2e0;color:#fff; }
+    body[data-theme="dark"] .nav-item:hover { background:#142d49;color:#fff; }
+    body[data-theme="dark"] .logout-btn { background:#172b43;border-color:#34506e;color:#f0f6ff; }
+    body[data-theme="dark"] .logout-btn:hover { background:#213d5d; }
+    body[data-theme="dark"] .login-foot { color:#8198b5; }
+    body[data-theme="dark"] .login-card::before { background:linear-gradient(90deg,#5e9bff,#4be1df,#9a8bff); }
+    body[data-theme="dark"] .brand-mark { box-shadow:0 8px 28px rgba(48,132,255,.36); }
+
+    /* Light theme retains the same visual identity with a brighter canvas. */
+    body[data-theme="light"] .energy-banner { background:linear-gradient(112deg,#12335e 0%,#174b7d 54%,#08717b 100%); }
+    body[data-theme="light"] .login-screen {
+      background:radial-gradient(ellipse at 10% 12%,rgba(43,112,244,.13),transparent 40%),radial-gradient(ellipse at 88% 82%,rgba(24,191,201,.12),transparent 36%),linear-gradient(130deg,#eef4ff,#f4f8fc 52%,#eaf7f8);
+    }
+    body[data-theme="light"] .login-showcase { color:#122846; }
+    body[data-theme="light"] .showcase-copy { color:#5e718d; }
+    body[data-theme="light"] .showcase-kicker { color:#087e91; }
+    body[data-theme="light"] .visual-orbit { border-color:rgba(40,109,255,.16); }
+    body[data-theme="light"] .visual-node { background:rgba(255,255,255,.84);border-color:rgba(66,123,190,.2);box-shadow:0 10px 28px rgba(32,83,143,.12); }
+    body[data-theme="light"] .visual-node small { color:#57708f; }
+    body[data-theme="light"] .showcase-features>div { background:rgba(255,255,255,.66);border-color:rgba(91,135,186,.2);box-shadow:0 8px 24px rgba(33,82,137,.05); }
+    body[data-theme="light"] .showcase-features strong { color:#193555; }
+    body[data-theme="light"] .showcase-features small { color:#71839b; }
+    body[data-theme="light"] .showcase-footer { color:#7187a2; }
+
+    @media (max-width:1050px) {
+      .login-screen { grid-template-columns:minmax(300px,480px) minmax(330px,410px);gap:28px;padding:30px; }
+      .showcase-title { font-size:clamp(34px,4.3vw,50px); }
+      .showcase-visual { height:225px; }
+      .banner-art { flex-basis:230px; }
+    }
+    @media (max-width:820px) {
+      .login-screen { grid-template-columns:minmax(0,520px);gap:20px;padding:28px 18px; }
+      .login-showcase { max-width:520px;padding:5px 0 0; }
+      .showcase-title { font-size:38px;margin-top:14px; }
+      .showcase-copy { font-size:12px;margin:10px 0 0; }
+      .showcase-visual { height:190px; }
+      .showcase-features { margin-top:0; }
+      .showcase-footer { margin-top:12px; }
+      .login-card { width:100%; }
+      .energy-banner { padding:20px; }
+      .banner-art { flex-basis:190px; }
+    }
+    @media (max-width:600px) {
+      .login-screen { padding:22px 14px; }
+      .showcase-title { font-size:34px; }
+      .showcase-visual { height:160px; }
+      .visual-node { transform:scale(.82); }
+      .showcase-features { gap:6px; }
+      .showcase-features>div { padding:9px; }
+      .showcase-features strong { font-size:9px; }
+      .showcase-features small { font-size:8px; }
+      .login-card { padding:25px 21px; }
+      .energy-banner { min-height:0;padding:19px; }
+      .banner-art { display:none; }
+      .banner-tags { gap:9px; }
+      .banner-tags span { font-size:8px; }
+    }
+
+  
+    /* ACCOUNT PROFILE — click the signed-in identity to view account details */
+    .user-chip-button {
+      appearance:none;
+      font:inherit;
+      color:var(--ink);
+      cursor:pointer;
+      text-align:left;
+      transition:transform .18s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .user-chip-button:hover {
+      transform:translateY(-1px);
+      border-color:rgba(57,133,235,.55);
+      box-shadow:0 6px 18px rgba(34,102,180,.12);
+    }
+    .user-chip-button:focus-visible { outline:3px solid rgba(55,135,255,.45);outline-offset:3px; }
+    .profile-chevron { color:var(--muted);font-size:13px;margin-left:2px;transition:transform .2s ease; }
+    .user-chip-button[aria-expanded="true"] .profile-chevron { transform:rotate(180deg); }
+    .profile-modal-backdrop {
+      position:fixed;inset:0;z-index:1000;
+      display:grid;place-items:center;padding:20px;
+      background:rgba(4,12,25,.62);backdrop-filter:blur(8px);
+      animation:profile-backdrop-in .18s ease both;
+    }
+    .profile-modal-backdrop[hidden] { display:none; }
+    .profile-modal {
+      width:min(100%,560px);max-height:min(88vh,760px);overflow:auto;
+      padding:25px;border-radius:22px;
+      color:var(--ink);background:var(--panel);border:1px solid var(--line);
+      box-shadow:0 28px 90px rgba(0,0,0,.32);
+      animation:profile-modal-in .24s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .profile-modal-top { display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:20px; }
+    .profile-heading { display:flex;align-items:center;gap:13px;min-width:0; }
+    .profile-heading-icon {
+      width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;
+      border-radius:15px;color:#fff;font-size:19px;font-weight:850;
+      background:linear-gradient(135deg,#286dff,#16bfc9);
+      box-shadow:0 8px 22px rgba(40,109,255,.22);
+    }
+    .profile-eyebrow { color:var(--blue);font-size:9px;font-weight:850;letter-spacing:.16em;margin-bottom:4px; }
+    .profile-modal-top h2 { font-size:21px;margin:0;letter-spacing:-.035em; }
+    .profile-modal-top p { margin:5px 0 0;color:var(--muted);font-size:11px; }
+    .profile-close {
+      width:34px;height:34px;flex:0 0 34px;border:1px solid var(--line);
+      border-radius:10px;background:transparent;color:var(--muted);
+      font-size:23px;line-height:1;cursor:pointer;
+    }
+    .profile-close:hover { color:var(--ink);background:var(--bg); }
+    .profile-role-strip {
+      display:flex;align-items:center;gap:11px;padding:13px 14px;margin-bottom:19px;
+      border-radius:14px;border:1px solid rgba(48,125,220,.2);
+      background:linear-gradient(105deg,rgba(42,112,225,.09),rgba(22,191,201,.08));
+    }
+    .profile-role-symbol {
+      width:36px;height:36px;display:grid;place-items:center;border-radius:11px;
+      color:var(--blue);background:rgba(50,122,231,.12);font-size:18px;font-weight:800;
+    }
+    .profile-role-strip>div { min-width:0;flex:1; }
+    .profile-role-strip strong { display:block;font-size:12px; }
+    .profile-role-strip small { display:block;margin-top:3px;color:var(--muted);font-size:10px; }
+    .profile-session-state {
+      display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+      color:var(--green);font-size:9px;font-weight:800;
+    }
+    .profile-session-state i { width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(49,190,137,.12); }
+    .profile-section-label { margin:17px 0 9px;color:var(--muted);font-size:9px;font-weight:850;letter-spacing:.15em; }
+    .profile-details-grid { display:grid;grid-template-columns:1fr 1fr;gap:9px; }
+    .profile-detail {
+      min-width:0;padding:12px 13px;border:1px solid var(--line);
+      border-radius:12px;background:var(--bg);
+    }
+    .profile-detail>span { display:block;color:var(--muted);font-size:10px;margin-bottom:7px; }
+    .profile-detail>strong { display:block;color:var(--ink);font-size:12px;overflow-wrap:anywhere; }
+    .profile-detail>small { display:block;color:var(--muted);font-size:9px;margin-top:5px; }
+    .profile-masked-password { letter-spacing:.16em;color:var(--blue)!important;font-size:14px!important; }
+    .profile-note {
+      display:flex;gap:8px;align-items:flex-start;margin-top:15px;padding:11px 12px;
+      border-radius:11px;background:rgba(125,145,170,.09);color:var(--muted);
+      font-size:10px;line-height:1.6;
+    }
+    .profile-note span { color:var(--blue);font-size:13px; }
+    @keyframes profile-backdrop-in { from {opacity:0} to {opacity:1} }
+    @keyframes profile-modal-in { from {opacity:0;transform:translateY(10px) scale(.985)} to {opacity:1;transform:translateY(0) scale(1)} }
+
+    /* Better legibility for all measurement labels in dark mode. */
+    body[data-theme="dark"] .metric-head { color:#d9e8fa; }
+    body[data-theme="dark"] .metric-head>span:first-child { color:#d9e8fa;text-shadow:0 0 14px rgba(132,190,255,.08); }
+    body[data-theme="dark"] .metric-value { color:#f7fbff;text-shadow:0 0 18px rgba(106,168,255,.12); }
+    body[data-theme="dark"] .metric-unit { color:#d4e5f8;font-weight:750; }
+    body[data-theme="dark"] .metric-foot { color:#bdcfe4; }
+    body[data-theme="dark"] .panel-note,
+    body[data-theme="dark"] .sub,
+    body[data-theme="dark"] .clock small { color:#b7c9df; }
+    body[data-theme="dark"] .user-meta small { color:#c0d2e8; }
+    body[data-theme="dark"] .profile-modal { background:linear-gradient(150deg,#14263c,#0b192b);border-color:#385574; }
+    body[data-theme="dark"] .profile-detail { background:#09182a;border-color:#314b69; }
+    body[data-theme="dark"] .profile-detail>span { color:#bdcfe4; }
+    body[data-theme="dark"] .profile-detail>strong { color:#f1f7ff; }
+    body[data-theme="dark"] .profile-detail>small { color:#a9bed7; }
+    body[data-theme="dark"] .profile-note { background:#172b42;color:#c1d1e5; }
+    body[data-theme="dark"] .profile-close { color:#d4e3f5;border-color:#3b5675; }
+    body[data-theme="dark"] .user-chip-button { background:#142a43;border-color:#365474;color:#f4f8ff; }
+    body[data-theme="dark"] .user-chip-button:hover { background:#1a3858;border-color:#5a8bc1; }
+    body[data-theme="dark"] .metric-icon { color:#b8d5ff; }
+    body[data-theme="dark"] .tag { color:#c6ddff; }
+    @media (max-width:600px) {
+      .profile-modal { padding:19px;border-radius:18px; }
+      .profile-details-grid { gap:7px; }
+      .profile-detail { padding:10px; }
+      .profile-session-state { font-size:8px; }
+    }
+
+  
+    .profile-first-data { border-color:rgba(35,190,168,.24); }
+    .profile-first-data>strong { color:var(--green); }
+    body[data-theme="dark"] .profile-first-data { background:linear-gradient(135deg,#0b2030,#0b1d2d);border-color:#28645d; }
+    body[data-theme="dark"] .profile-first-data>strong { color:#79ebc2; }
+
+  </style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-screen">
+
+  <section class="login-showcase" aria-label="Tentang aplikasi WattWise">
+    <div class="showcase-kicker"><span class="live-pulse"></span> SMART HOME ENERGY PLATFORM</div>
+    <div class="showcase-title">Know your power.<br><span>Own your energy.</span></div>
+    <p class="showcase-copy">WattWise membantu memantau kondisi listrik Rumah 101, membaca pola konsumsi, dan memperkirakan kebutuhan energi untuk penggunaan yang lebih bijak.</p>
+    <div class="showcase-visual">
+      <div class="visual-orbit orbit-one"></div>
+      <div class="visual-orbit orbit-two"></div>
+      <div class="visual-node node-left"><span>⚡</span><small>POWER</small></div>
+      <div class="visual-node node-right"><span>⌂</span><small>HOME R101</small></div>
+      <svg class="energy-house" viewBox="0 0 420 260" role="img" aria-label="Ilustrasi rumah terhubung dengan aliran listrik">
+        <defs>
+          <linearGradient id="houseStroke" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7db7ff"/>
+            <stop offset="1" stop-color="#38e0dc"/>
+          </linearGradient>
+          <linearGradient id="energyFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#42d8e7" stop-opacity=".24"/>
+            <stop offset="1" stop-color="#367bff" stop-opacity=".02"/>
+          </linearGradient>
+          <filter id="softGlow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path class="house-fill" d="M115 123 L210 48 L305 123 V218 H115 Z" fill="url(#energyFill)" stroke="url(#houseStroke)" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M94 128 L210 36 L326 128" fill="none" stroke="url(#houseStroke)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="145" y="133" width="47" height="43" rx="5" fill="none" stroke="#80b9ff" stroke-width="2"/>
+        <rect x="228" y="133" width="47" height="43" rx="5" fill="none" stroke="#80b9ff" stroke-width="2"/>
+        <path d="M168 133 V176 M145 154 H192 M251 133 V176 M228 154 H275" stroke="#80b9ff" stroke-width="1.5" opacity=".65"/>
+        <path d="M190 218 V177 Q210 157 230 177 V218" fill="none" stroke="#48d9df" stroke-width="3"/>
+        <path d="M207 86 L188 124 H211 L197 154 L235 108 H213 L225 86 Z" fill="#f7c95b" stroke="#ffe7a1" stroke-width="1.5" filter="url(#softGlow)"/>
+        <path class="energy-flow" d="M22 202 C62 202 66 162 104 162 S147 202 182 202 S232 202 264 202 S313 163 350 163 S377 202 400 202" fill="none" stroke="#39d8df" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 9"/>
+        <circle class="energy-dot" cx="22" cy="202" r="5" fill="#8feeff"/>
+        <circle class="energy-dot energy-dot-delay" cx="400" cy="202" r="5" fill="#8feeff"/>
+      </svg>
+      <div class="visual-caption"><span class="caption-line"></span><span>ENERGY FLOW · HOUSE R101</span></div>
+    </div>
+    <div class="showcase-features">
+      <div><span class="feature-icon">⌁</span><strong>Live Monitoring</strong><small>Electrical parameters</small></div>
+      <div><span class="feature-icon">▥</span><strong>Energy History</strong><small>Usage over time</small></div>
+      <div><span class="feature-icon">↗</span><strong>AI Forecast</strong><small>7-day prediction</small></div>
+    </div>
+    <div class="showcase-footer"><span>VOLTAGE</span><span>•</span><span>POWER</span><span>•</span><span>ENERGY</span><span>•</span><span>INSIGHTS</span></div>
+  </section>
+  <section class="login-card" aria-labelledby="loginTitle">
+    <div class="login-brand">
+      <div class="brand-mark">⚡</div>
+      <div><strong>WATTWISE</strong><small>Smart Home Energy · R101</small></div>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
+        <span class="theme-toggle-icon">☾</span><span class="theme-toggle-label">Dark</span>
+      </button>
+    </div>
+    <h1 id="loginTitle">Understand Your Home Energy</h1>
+    <p class="login-copy">Pantau aliran listrik, pahami konsumsi energi, dan lihat prediksi penggunaan listrik Rumah 101 dalam satu dashboard.</p>
+    <form id="loginForm" class="login-form">
+      <label for="loginUsername">Username
+        <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="Masukkan username" required>
+      </label>
+      <label for="loginPassword">Password
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
+      </label>
+      <div id="loginError" class="login-error" role="alert"></div>
+      <button class="login-submit" type="submit">Login</button>
+    </form>
+    <div class="login-foot">WATTWISE · SMART HOME ENERGY PLATFORM · R101</div>
+  </section>
+</div>
+
+<div class="shell auth-hidden">
+  <aside>
+    <div class="brand">
+      <div class="brand-mark">⚡</div>
+      <div><strong>WATTWISE</strong><small>Smart Home Energy · R101</small></div>
+    </div>
+    <div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" aria-label="Navigasi dashboard">
+        <button class="nav-item active" type="button" data-page="overview" data-icon="▦" data-label-tech="Device Monitoring" data-label-home="Overview" aria-current="page"><span class="nav-icon">▦</span> Overview</button>
+        <button class="nav-item" type="button" data-page="live" data-icon="⌁" data-label-tech="Live Telemetry" data-label-home="Live Monitoring"><span class="nav-icon">⌁</span> Live Telemetry</button>
+        <button class="nav-item" type="button" data-page="history" data-icon="▤" data-label-tech="Data History" data-label-home="Energy History"><span class="nav-icon">▤</span> Data History</button>
+        <button class="nav-item" type="button" data-page="forecast" data-icon="⌁" data-label-tech="Weekly Forecast" data-label-home="Weekly Forecast" data-homeowner-only><span class="nav-icon">⌁</span> Weekly Forecast</button>
+      </nav>
+    </div>
+    <div class="side-foot"><span class="side-foot-label">CONNECTED HOME</span><br>DEVICE: ESP32-R101<br>HOME ID: R101<br>POWERED BY IoT</div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <div class="eyebrow">WATTWISE <span class="eyebrow-dot">•</span> SMART HOME ENERGY</div>
+        <h1 id="pageTitle">Dashboard Energi</h1>
+        <div class="sub" id="pageSubtitle">Pemantauan konsumsi listrik Rumah 101 secara berkala.</div>
+      </div>
+      <div class="top-right">
+        <div class="user-area">
+          <button class="user-chip user-chip-button" id="profileButton" type="button" aria-haspopup="dialog" aria-controls="accountProfileModal" aria-expanded="false" title="Lihat identitas akun">
+            <span class="user-avatar" id="userAvatar">R</span>
+            <span class="user-meta"><strong id="userDisplayName">Pengguna</strong><small id="userRoleLabel">Role</small></span>
+            <span class="profile-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <button class="theme-toggle dashboard-theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
+            <span class="theme-toggle-icon">☾</span><span class="theme-toggle-label">Dark</span>
+          </button>
+          <button id="logoutButton" class="logout-btn" type="button">Keluar</button>
+        </div>
+        <div class="clock"><strong id="clock">--:--:-- WIB</strong><small id="date">Memuat tanggal...</small></div>
+        <div id="deviceStatus" class="status loading"><span class="dot"></span><span id="deviceStatusText">Menghubungkan</span></div>
+      </div>
+    </div>
+
+
+    <section class="energy-banner" aria-label="WattWise smart home energy overview">
+      <div class="banner-copy">
+        <div class="banner-kicker"><span class="banner-kicker-icon">⚡</span> SMART HOME ENERGY INTELLIGENCE</div>
+        <h2>Every watt tells a story.</h2>
+        <p>Monitor electricity use, understand your home's energy patterns, and plan ahead with intelligent forecasts.</p>
+        <div class="banner-tags">
+          <span><i class="tag-dot blue"></i> Electrical monitoring</span>
+          <span><i class="tag-dot cyan"></i> Energy analytics</span>
+          <span><i class="tag-dot violet"></i> AI-powered forecast</span>
+        </div>
+      </div>
+      <div class="banner-art" aria-hidden="true">
+        <div class="banner-grid"></div>
+        <div class="banner-glow"></div>
+        <svg viewBox="0 0 300 170" class="banner-svg">
+          <path d="M65 80 L150 18 L235 80 V150 H65 Z" class="banner-house"/>
+          <path d="M47 83 L150 8 L253 83" class="banner-roof"/>
+          <path d="M133 78 L111 111 H145 L126 143 L184 91 H151 L168 65 Z" class="banner-bolt"/>
+          <path d="M8 139 C40 139 42 119 70 119 S105 153 134 139 S178 119 205 119 S247 153 292 125" class="banner-wave"/>
+          <circle cx="8" cy="139" r="4" class="banner-point"/>
+          <circle cx="292" cy="125" r="4" class="banner-point"/>
+        </svg>
+        <div class="banner-chip"><span class="chip-pulse"></span> HOME ID <strong>R101</strong></div>
+      </div>
+    </section>
+    <div id="errorBanner" class="error-banner" role="alert"></div>
+
+    <div id="page-overview" class="page-view active">
+      <section class="grid">
+        <div class="card metric"><div class="metric-head"><span>Tegangan</span><span class="metric-icon">ϟ</span></div><div class="metric-value"><span id="voltage">--</span><span class="metric-unit">V</span></div><div class="metric-foot">Tegangan listrik saat ini</div></div>
+        <div class="card metric"><div class="metric-head"><span>Arus</span><span class="metric-icon">↗</span></div><div class="metric-value"><span id="current">--</span><span class="metric-unit">A</span></div><div class="metric-foot">Arus listrik saat ini</div></div>
+        <div class="card metric"><div class="metric-head"><span>Daya Aktif</span><span class="metric-icon">⚡</span></div><div class="metric-value"><span id="power">--</span><span class="metric-unit">W</span></div><div class="metric-foot">Daya yang sedang digunakan</div></div>
+        <div class="card metric"><div class="metric-head"><span>Energi</span><span class="metric-icon">▥</span></div><div class="metric-value"><span id="energy">--</span><span class="metric-unit">kWh</span></div><div class="metric-foot">Akumulasi energi dari PZEM</div></div>
+        <div class="card metric"><div class="metric-head"><span>Frekuensi</span><span class="metric-icon">∿</span></div><div class="metric-value"><span id="frequency">--</span><span class="metric-unit">Hz</span></div><div class="metric-foot">Frekuensi jaringan</div></div>
+        <div class="card metric"><div class="metric-head"><span>Power Factor</span><span class="metric-icon">◉</span></div><div class="metric-value"><span id="pf">--</span></div><div class="metric-foot">Faktor daya terukur</div></div>
+        <div class="card metric"><div class="metric-head"><span>Rata-rata Daya</span><span class="metric-icon">⌁</span></div><div class="metric-value"><span id="avgPower">--</span><span class="metric-unit">W</span></div><div class="metric-foot">Rata-rata seluruh rekaman</div></div>
+        <div class="card metric"><div class="metric-head"><span>Daya Puncak</span><span class="metric-icon">⌃</span></div><div class="metric-value"><span id="peakPower">--</span><span class="metric-unit">W</span></div><div class="metric-foot">Nilai daya tertinggi tersimpan</div></div>
+      </section>
+
+      <section class="section-grid">
+        <div class="card panel">
+          <div class="panel-head"><div><h2>Grafik Daya</h2><div class="panel-note">Riwayat daya aktif dari 50 pembacaan terakhir</div></div><span class="tag">POWER · WATT</span></div>
+          <canvas id="powerChart" width="900" height="300" aria-label="Grafik riwayat daya"></canvas>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><div><h2>Informasi Perangkat</h2><div class="panel-note">Status perangkat dan data terakhir</div></div><span class="tag">R101</span></div>
+          <div class="summary-list">
+            <div class="summary-row"><span>Device ID</span><strong id="deviceId">ESP32-R101</strong></div>
+            <div class="summary-row"><span>Home ID</span><strong id="roomId">R101</strong></div>
+            <div class="summary-row"><span>Status sensor</span><strong id="sensorStatus">--</strong></div>
+            <div class="summary-row"><span>Data diterima</span><strong id="lastSeen">--</strong></div>
+            <div class="summary-row"><span>Total rekaman</span><strong id="totalReadings">--</strong></div>
+            <div class="summary-row"><span>Refresh berikutnya</span><strong>5 detik</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="technicianDiagnostics" class="card panel technician-diagnostics">
+        <div class="panel-head"><div><h2>Device Diagnostics</h2><div class="panel-note">Pemeriksaan dasar konektivitas dan data perangkat</div></div><span class="tag">TECHNICIAN</span></div>
+        <div class="diagnostic-grid">
+          <div class="diagnostic-item"><span>Status API Worker</span><strong id="apiHealthStatus">Menunggu pemeriksaan</strong></div>
+          <div class="diagnostic-item"><span>Device ID</span><strong id="diagDeviceId">ESP32-R101</strong></div>
+          <div class="diagnostic-item"><span>Status sensor</span><strong id="diagSensorStatus">--</strong></div>
+          <div class="diagnostic-item"><span>Telemetri diterima</span><strong id="diagLastReceived">--</strong></div>
+        </div>
+      </section>
+
+      <section class="card table-panel">
+        <div class="panel-head"><div><h2>Riwayat Telemetri</h2><div class="panel-note">Maksimal 10 data terbaru untuk Rumah 101</div></div><span class="tag">AUTO REFRESH</span></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Waktu (WIB)</th><th>Voltage</th><th>Current</th><th>Power</th><th>Energy</th><th>Frequency</th><th>PF</th><th>Status</th></tr></thead>
+          <tbody id="historyBody"><tr><td colspan="8" class="empty">Mengambil data dari Worker...</td></tr></tbody></table>
+        </div>
+      </section>
+    </div>
+
+    <div id="page-live" class="page-view">
+      <section class="grid">
+        <div class="card metric"><div class="metric-head"><span>Tegangan Saat Ini</span><span class="metric-icon">ϟ</span></div><div class="metric-value"><span id="liveVoltage">--</span><span class="metric-unit">V</span></div><div class="metric-foot">Pembacaan terbaru dari PZEM</div></div>
+        <div class="card metric"><div class="metric-head"><span>Arus Saat Ini</span><span class="metric-icon">↗</span></div><div class="metric-value"><span id="liveCurrent">--</span><span class="metric-unit">A</span></div><div class="metric-foot">Pembacaan terbaru dari PZEM</div></div>
+        <div class="card metric"><div class="metric-head"><span>Daya Aktif</span><span class="metric-icon">⚡</span></div><div class="metric-value"><span id="livePower">--</span><span class="metric-unit">W</span></div><div class="metric-foot">Daya listrik terukur</div></div>
+        <div class="card metric"><div class="metric-head"><span>Energi</span><span class="metric-icon">▥</span></div><div class="metric-value"><span id="liveEnergy">--</span><span class="metric-unit">kWh</span></div><div class="metric-foot">Akumulasi energi</div></div>
+        <div class="card metric"><div class="metric-head"><span>Frekuensi</span><span class="metric-icon">∿</span></div><div class="metric-value"><span id="liveFrequency">--</span><span class="metric-unit">Hz</span></div><div class="metric-foot">Frekuensi jaringan</div></div>
+        <div class="card metric"><div class="metric-head"><span>Power Factor</span><span class="metric-icon">◉</span></div><div class="metric-value"><span id="livePf">--</span></div><div class="metric-foot">Faktor daya terukur</div></div>
+      </section>
+      <section class="section-grid">
+        <div class="card panel">
+          <div class="panel-head"><div><h2>Grafik Daya Real-Time</h2><div class="panel-note">50 pembacaan terakhir, diperbarui otomatis setiap 5 detik</div></div><span class="tag">LIVE · WATT</span></div>
+          <canvas id="livePowerChart" width="900" height="300" aria-label="Grafik daya live"></canvas>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><div><h2>Informasi Pembacaan</h2><div class="panel-note">Identitas perangkat dan waktu pengambilan data</div></div><span class="tag">ESP32-R101</span></div>
+          <div class="summary-list">
+            <div class="summary-row"><span>Status perangkat</span><strong id="liveDeviceStatus">--</strong></div>
+            <div class="summary-row"><span>Device ID</span><strong id="liveDeviceId">ESP32-R101</strong></div>
+            <div class="summary-row"><span>Home ID</span><strong id="liveRoomId">R101</strong></div>
+            <div class="summary-row"><span>Status sensor</span><strong id="liveSensorStatus">--</strong></div>
+            <div class="summary-row"><span>Waktu data diambil</span><strong id="liveReadingAt">--</strong></div>
+            <div class="summary-row"><span>Pembaruan dashboard</span><strong id="liveUpdatedAt">--</strong></div>
+          </div>
+        </div>
+      </section>
+      <section class="card table-panel">
+        <div class="panel-head"><div><h2>Pembacaan Terbaru</h2><div class="panel-note">10 data telemetri terbaru dari Rumah 101</div></div><span class="tag">AUTO REFRESH · 5 DETIK</span></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Waktu (WIB)</th><th>Voltage</th><th>Current</th><th>Power</th><th>Energy</th><th>Frequency</th><th>PF</th><th>Status</th></tr></thead>
+          <tbody id="liveHistoryBody"><tr><td colspan="8" class="empty">Mengambil data dari Worker...</td></tr></tbody></table>
+        </div>
+      </section>
+    </div>
+
+    <div id="page-history" class="page-view">
+      <section class="card table-panel" style="margin-top:0">
+        <div class="panel-head">
+          <div><h2>Data History</h2><div class="panel-note">Riwayat pengukuran listrik yang tersimpan di database D1 untuk Rumah 101.</div></div>
+          <div class="toolbar">
+            <label for="historyLimit">Jumlah data</label>
+            <select id="historyLimit">
+              <option value="10">10 data</option><option value="25">25 data</option>
+              <option value="50" selected>50 data</option><option value="100">100 data</option>
+              <option value="200">200 data</option>
+            </select>
+            <button class="btn" id="historyRefresh" type="button">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="info-strip">
+          <span>Rumah: <strong>R101</strong></span>
+          <span>Total data ditampilkan: <strong id="historyCount">--</strong></span>
+          <span>Data paling baru: <strong id="historyNewest">--</strong></span>
+        </div>
+        <div class="table-wrap" style="margin-top:12px">
+          <table><thead><tr><th>No.</th><th>Waktu (WIB)</th><th>Voltage</th><th>Current</th><th>Power</th><th>Energy</th><th>Frequency</th><th>PF</th><th>Status</th></tr></thead>
+          <tbody id="fullHistoryBody"><tr><td colspan="9" class="empty">Pilih Data History untuk mengambil rekaman...</td></tr></tbody></table>
+        </div>
+      </section>
+      <section class="section-grid">
+        <div class="card panel">
+          <div class="panel-head"><div><h2>Grafik Historis Daya</h2><div class="panel-note">Visualisasi daya berdasarkan data yang ditampilkan.</div></div><span class="tag">HISTORY · WATT</span></div>
+          <canvas id="historyPowerChart" width="900" height="300" aria-label="Grafik historis daya"></canvas>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><div><h2>Ringkasan Data</h2><div class="panel-note">Informasi dari hasil pembacaan historis yang dimuat.</div></div><span class="tag">R101</span></div>
+          <div class="summary-list">
+            <div class="summary-row"><span>Jumlah rekaman dimuat</span><strong id="historyLoaded">--</strong></div>
+            <div class="summary-row"><span>Rata-rata daya</span><strong id="historyAverage">--</strong></div>
+            <div class="summary-row"><span>Daya tertinggi</span><strong id="historyPeak">--</strong></div>
+            <div class="summary-row"><span>Daya terendah</span><strong id="historyMinimum">--</strong></div>
+            <div class="summary-row"><span>Energi terakhir</span><strong id="historyEnergy">--</strong></div>
+            <div class="summary-row"><span>Sensor terakhir</span><strong id="historySensor">--</strong></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="page-forecast" class="page-view">
+      <section class="card forecast-hero">
+        <div>
+          <div class="eyebrow">Weekly Energy Forecast · R101</div>
+          <h2>Prediksi Konsumsi Listrik 7 Hari</h2>
+          <div class="panel-note">Prediksi Machine Learning untuk tujuh hari berikutnya, menggunakan riwayat konsumsi harian R101 yang tersimpan di database.</div>
+          <div class="forecast-actions" style="margin-top:18px">
+            <button class="btn" id="forecastRefresh" type="button">↻ Muat ulang data</button>
+            <span class="forecast-meta" id="forecastUpdatedAt" style="color:#c0cde1">Memuat prediksi tersimpan dari API</span>
+          </div>
+        </div>
+        <div class="forecast-total">
+          <small>Total estimasi 7 hari</small>
+          <strong id="forecastWeeklyTotal">--</strong>
+          <span>kWh · jumlah dari tujuh prediksi harian</span>
+        </div>
+      </section>
+
+      <section class="forecast-metrics">
+        <div class="card forecast-metric"><span>Model terpilih</span><strong id="forecastModel">--</strong></div>
+        <div class="card forecast-metric"><span>Hari pelatihan tersedia</span><strong id="forecastObservations">--</strong></div>
+        <div class="card forecast-metric"><span>Data terakhir</span><strong id="forecastLastDate">--</strong></div>
+        <div class="card forecast-metric"><span>Keandalan awal</span><strong><span id="forecastReliability" class="forecast-status low">Menunggu data</span></strong></div>
+      </section>
+
+      <div id="forecastError" class="forecast-message error" role="alert" style="display:none;margin-top:14px"></div>
+      <div id="forecastNotice" class="forecast-message" style="display:none;margin-top:14px"></div>
+
+      <section class="forecast-layout">
+        <div class="card panel">
+          <div class="panel-head">
+            <div><h2>Grafik Prediksi Harian</h2><div class="panel-note">Estimasi konsumsi untuk masing-masing hari dalam periode tujuh hari.</div></div>
+            <span class="tag">FORECAST · kWh</span>
+          </div>
+          <canvas id="forecastChart" width="900" height="300" aria-label="Grafik prediksi konsumsi energi tujuh hari"></canvas>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><div><h2>Informasi Prediksi</h2><div class="panel-note">Ringkasan sumber data dan metode yang digunakan.</div></div><span class="tag">R101</span></div>
+          <div class="summary-list">
+            <div class="summary-row"><span>Periode prediksi</span><strong id="forecastPeriod">--</strong></div>
+            <div class="summary-row"><span>Metode</span><strong id="forecastMethod">--</strong></div>
+            <div class="summary-row"><span>Sampel pelatihan</span><strong id="forecastTrainingSamples">--</strong></div>
+            <div class="summary-row"><span>Validasi akurasi 7 hari</span><strong id="forecastValidationStatus">--</strong></div>
+          </div>
+          <div class="forecast-meta" style="margin-top:12px">Catatan: prediksi menggunakan Linear Regression. Status keandalan masih eksperimental karena akurasi prediksi tujuh hari belum divalidasi menggunakan data aktual yang terpisah.</div>
+        </div>
+      </section>
+
+      <section class="card table-panel">
+        <div class="panel-head"><div><h2>Rincian Prediksi 7 Hari</h2><div class="panel-note">Tujuh nilai prediksi harian yang diterima dari API Machine Learning.</div></div><span class="tag">7 DAYS</span></div>
+        <div class="table-wrap">
+          <table class="forecast-table">
+            <thead><tr><th>Hari ke-</th><th>Tanggal</th><th>Prediksi konsumsi</th></tr></thead>
+            <tbody id="forecastTableBody"><tr><td colspan="3" class="empty">Mengambil prediksi dari Worker...</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card table-panel">
+        <div class="panel-head"><div><h2>Informasi Pelatihan dan Validasi</h2><div class="panel-note">Ringkasan model dan ketersediaan evaluasi berdasarkan data yang benar-benar dikirim API.</div></div><span class="tag">MODEL STATUS</span></div>
+        <div class="table-wrap">
+          <table class="forecast-model-table">
+            <thead><tr><th>Aspek</th><th>Informasi</th><th>Status</th><th>Catatan</th></tr></thead>
+            <tbody id="forecastModelBody"><tr><td colspan="4" class="empty">Menunggu informasi pelatihan model...</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer">IoT Energy Monitoring · ESP32 + PZEM-004T · Cloudflare Workers & D1 · Data diperbarui otomatis</div>
+  </main>
+</div>
+
+<script>
+  // API Worker yang sudah diuji. DEVICE_TOKEN tidak boleh disimpan di frontend.
+  const API_BASE = "https://iot-energy-api.defimigia.workers.dev";
+  const ROOM_ID = "R101";
+  const REFRESH_MS = 5000;
+
+  const $ = (id) => document.getElementById(id);
+  const DEMO_USERS = {
+    "teknisi": { password:"teknisi_r101", role:"technician", displayName:"Teknisi" },
+    "pemilik r101": { password:"pemilik_r101", role:"homeowner", displayName:"Pemilik R101" }
+  };
+  const SESSION_KEY = "r101_dashboard_demo_session";
+  let currentUser = null;
+  let activePage = "overview";
+  let historyLimit = 50;
+  let isRefreshing = false;
+  let latestRows = [];
+  let isForecastLoading = false;
+  let lastForecastFetch = 0;
+  let dashboardTimersStarted = false;
+  const FORECAST_REFRESH_MS = 5 * 60 * 1000;
+
+  const pageInfo = {
+    overview: {
+      title: "Dashboard Energi",
+      subtitle: "Ringkasan pemantauan konsumsi listrik Rumah 101."
+    },
+    live: {
+      title: "Live Telemetry",
+      subtitle: "Pemantauan pembacaan sensor ESP32-R101 secara berkala."
+    },
+    history: {
+      title: "Data History",
+      subtitle: "Riwayat pengukuran listrik Rumah 101 yang tersimpan di Cloudflare D1."
+    },
+    forecast: {
+      title: "Weekly Energy Forecast",
+      subtitle: "Prediksi konsumsi listrik Rumah 101 untuk tujuh hari berikutnya."
+    }
+  };
+
+  const rolePageInfo = {
+    technician: {
+      overview: { title:"Device Monitoring", subtitle:"Memantau status ESP32-R101, konektivitas Worker, dan pembacaan sensor." },
+      live: { title:"Live Telemetry", subtitle:"Memeriksa pembacaan sensor listrik secara berkala." },
+      history: { title:"Data History", subtitle:"Menelusuri riwayat pengukuran untuk pemeriksaan perangkat." }
+    },
+    homeowner: {
+      overview: { title:"Overview Energi Rumah", subtitle:"Ringkasan penggunaan listrik Rumah 101." },
+      live: { title:"Live Monitoring", subtitle:"Memantau penggunaan listrik Rumah 101 saat ini." },
+      history: { title:"Energy History", subtitle:"Melihat riwayat konsumsi listrik Rumah 101." },
+      forecast: { title:"Weekly Forecast", subtitle:"Melihat perkiraan konsumsi energi tujuh hari ke depan." }
+    }
+  };
+
+  const number = (value, digits = 2) =>
+    value === null || value === undefined || value === "" || !Number.isFinite(Number(value))
+      ? "--" : Number(value).toFixed(digits);
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    })[char]);
+  }
+
+  function localDate(value) {
+    if (!value) return "--";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "--";
+    return d.toLocaleString("id-ID", {
+      timeZone:"Asia/Jakarta", day:"2-digit", month:"2-digit", year:"numeric",
+      hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false
+    }) + " WIB";
+  }
+
+  function updateClock() {
+    const now = new Date();
+    $("clock").textContent = now.toLocaleTimeString("id-ID", {
+      timeZone:"Asia/Jakarta", hour12:false
+    }) + " WIB";
+    $("date").textContent = now.toLocaleDateString("id-ID", {
+      timeZone:"Asia/Jakarta", weekday:"long", day:"2-digit",
+      month:"long", year:"numeric"
+    });
+  }
+
+  async function api(path) {
+    const response = await fetch(API_BASE + path, {
+      method:"GET", cache:"no-store", headers:{ "Accept":"application/json" }
+    });
+    if (!response.ok) throw new Error(`API ${path}: HTTP ${response.status}`);
+    return response.json();
+  }
+
+  function canAccessPage(page) {
+    if (!currentUser) return false;
+    if (currentUser.role === "technician") return ["overview","live","history"].includes(page);
+    if (currentUser.role === "homeowner") return ["overview","live","history","forecast"].includes(page);
+    return false;
+  }
+
+  function setPage(page) {
+    if (!pageInfo[page] || !canAccessPage(page)) return;
+    activePage = page;
+
+    document.querySelectorAll(".nav-item").forEach(button => {
+      const selected = button.dataset.page === page;
+      button.classList.toggle("active", selected);
+      if (selected) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
+
+    document.querySelectorAll(".page-view").forEach(view => view.classList.remove("active"));
+    $("page-" + page).classList.add("active");
+    const info = rolePageInfo[currentUser.role]?.[page] || pageInfo[page];
+    $("pageTitle").textContent = info.title;
+    $("pageSubtitle").textContent = info.subtitle;
+
+    if (page === "history") {
+      historyLimit = Number($("historyLimit").value) || 50;
+    }
+    if (page === "forecast") {
+      refreshWeeklyForecast(true);
+    }
+    refreshDashboard();
+  }
+
+  function applyRole(user) {
+    const roleLabel = user.role === "technician" ? "Teknisi" : "Pemilik Rumah";
+    $("userDisplayName").textContent = user.displayName;
+    $("userRoleLabel").textContent = roleLabel;
+    $("userAvatar").textContent = user.role === "technician" ? "T" : "P";
+
+    document.querySelectorAll(".nav-item").forEach(button => {
+      const allowed = user.role === "homeowner" || button.dataset.page !== "forecast";
+      button.hidden = !allowed;
+      const label = user.role === "technician" ? button.dataset.labelTech : button.dataset.labelHome;
+      button.innerHTML = `<span class="nav-icon">${button.dataset.icon}</span> ${label}`;
+    });
+    $("technicianDiagnostics").hidden = user.role !== "technician";
+  }
+
+  function startDashboard(user) {
+    currentUser = user;
+    $("loginScreen").classList.add("auth-hidden");
+    document.querySelector(".shell").classList.remove("auth-hidden");
+    applyRole(user);
+    setPage("overview");
+
+    if (!dashboardTimersStarted) {
+      dashboardTimersStarted = true;
+      setInterval(refreshDashboard, REFRESH_MS);
+      setInterval(() => {
+        if (currentUser?.role === "homeowner" && activePage === "forecast") {
+          refreshWeeklyForecast(false);
+        }
+      }, FORECAST_REFRESH_MS);
+    }
+  }
+
+  function restoreSession() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+      const account = saved && DEMO_USERS[saved.username];
+      if (!account || account.role !== saved.role) return null;
+      return { username:saved.username, role:account.role, displayName:account.displayName };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  $("loginForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const username = $("loginUsername").value.trim().toLowerCase();
+    const password = $("loginPassword").value;
+    const account = DEMO_USERS[username];
+    if (!account || account.password !== password) {
+      $("loginError").textContent = "Username atau password tidak sesuai. Periksa kembali akun yang digunakan.";
+      $("loginError").style.display = "block";
+      return;
+    }
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      username, role:account.role
+    }));
+    $("loginError").style.display = "none";
+    startDashboard({ username, role:account.role, displayName:account.displayName });
+  });
+
+  $("logoutButton").addEventListener("click", () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    window.location.reload();
+  });
+
+  document.querySelectorAll(".nav-item").forEach(button => {
+    button.addEventListener("click", () => setPage(button.dataset.page));
+  });
+
+  function parseApiTimestamp(value) {
+    if (!value) return 0;
+    const raw = String(value).trim();
+    if (!raw) return 0;
+
+    // D1 received_at uses SQLite UTC format: YYYY-MM-DD HH:mm:ss.
+    // Convert it explicitly to ISO UTC so the browser does not parse it as local time.
+    const sqliteUtc = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/;
+    const normalized = sqliteUtc.test(raw) ? raw.replace(" ", "T") + "Z" : raw;
+    const timestamp = Date.parse(normalized);
+    return Number.isFinite(timestamp) ? timestamp : 0;
+  }
+
+  function setDeviceStatus(latest) {
+    const badge = $("deviceStatus");
+    const text = $("deviceStatusText");
+
+    // Prefer received_at, which is assigned by the API/database when the
+    // packet arrives. This avoids false OFFLINE results from ESP32 clock drift.
+    // The device normally sends about every 10 minutes, so allow 15 minutes
+    // before declaring it offline, plus 2 minutes of clock-skew tolerance.
+    const timestamp = parseApiTimestamp(latest?.received_at)
+      || parseApiTimestamp(latest?.reading_at);
+    const ageSeconds = timestamp ? (Date.now() - timestamp) / 1000 : Infinity;
+    const online = ageSeconds >= -120 && ageSeconds <= 15 * 60;
+
+    badge.className = "status " + (online ? "online" : "offline");
+    text.textContent = online ? "Perangkat Online" : "Perangkat Offline";
+    $("lastSeen").textContent = latest?.reading_at ? localDate(latest.reading_at) : "--";
+    $("sensorStatus").textContent = latest?.sensor_status || "--";
+    $("deviceId").textContent = latest?.device_id || "ESP32-R101";
+    $("roomId").textContent = latest?.room_id || ROOM_ID;
+
+    $("liveDeviceStatus").textContent = online ? "Online" : "Offline";
+    $("liveDeviceStatus").style.color = online ? "var(--green)" : "var(--red)";
+    $("liveDeviceId").textContent = latest?.device_id || "ESP32-R101";
+    $("liveRoomId").textContent = latest?.room_id || ROOM_ID;
+    $("liveSensorStatus").textContent = latest?.sensor_status || "--";
+    $("liveReadingAt").textContent = latest?.reading_at ? localDate(latest.reading_at) : "--";
+  }
+
+  function setMetricValues(latest) {
+    const pairs = [
+      ["voltage","liveVoltage","voltage",1],
+      ["current","liveCurrent","current",3],
+      ["power","livePower","power",1],
+      ["energy","liveEnergy","energy_kwh",3],
+      ["frequency","liveFrequency","frequency",1],
+      ["pf","livePf","power_factor",2]
+    ];
+    pairs.forEach(([overviewId, liveId, field, digits]) => {
+      const value = latest ? number(latest[field], digits) : "--";
+      $(overviewId).textContent = value;
+      $(liveId).textContent = value;
+    });
+  }
+
+  function drawChart(rows, canvasId) {
+    const canvas = $(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const width = canvas.width, height = canvas.height;
+    ctx.clearRect(0, 0, width, height);
+
+    const values = [...(rows || [])].reverse()
+      .map(r => Number(r.power)).filter(Number.isFinite);
+    if (!values.length) {
+      ctx.fillStyle = "#7b8798";
+      ctx.font = "16px sans-serif";
+      ctx.fillText("Belum ada data riwayat.", 25, 55);
+      return;
+    }
+
+    const pad = { left:55, right:20, top:20, bottom:38 };
+    const plotW = width - pad.left - pad.right;
+    const plotH = height - pad.top - pad.bottom;
+    const minVal = Math.min(0, ...values);
+    const maxVal = Math.max(1, ...values) * 1.12;
+    const y = v => pad.top + plotH - ((v - minVal) / (maxVal - minVal || 1)) * plotH;
+
+    ctx.font = "12px sans-serif";
+    ctx.strokeStyle = document.body.dataset.theme === "dark" ? "#2a3c52" : "#e8edf4";
+    ctx.fillStyle = document.body.dataset.theme === "dark" ? "#9aabc0" : "#8190a5";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const yy = pad.top + (plotH / 4) * i;
+      ctx.beginPath(); ctx.moveTo(pad.left, yy); ctx.lineTo(width - pad.right, yy); ctx.stroke();
+      const label = (maxVal - ((maxVal - minVal) / 4) * i).toFixed(0);
+      ctx.fillText(label, 8, yy + 4);
+    }
+
+    const points = values.map((v, i) => ({
+      x:pad.left + (values.length === 1 ? plotW / 2 : (i / (values.length - 1)) * plotW),
+      y:y(v)
+    }));
+
+    ctx.beginPath();
+    points.forEach((point, i) => i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+    ctx.lineTo(points[points.length - 1].x, pad.top + plotH);
+    ctx.lineTo(points[0].x, pad.top + plotH);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(36,107,254,.10)";
+    ctx.fill();
+
+    ctx.beginPath();
+    points.forEach((point, i) => i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+    ctx.strokeStyle = "#246bfe";
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    ctx.fillStyle = "#246bfe";
+    points.forEach(point => { ctx.beginPath(); ctx.arc(point.x, point.y, 3, 0, Math.PI * 2); ctx.fill(); });
+
+    ctx.fillStyle = document.body.dataset.theme === "dark" ? "#9aabc0" : "#8190a5";
+    ctx.fillText("Data lama", pad.left, height - 9);
+    ctx.textAlign = "right";
+    ctx.fillText("Data terbaru", width - pad.right, height - 9);
+    ctx.textAlign = "left";
+  }
+
+  function renderTable(rows, bodyId, withNumber = false) {
+    const body = $(bodyId);
+    if (!body) return;
+    if (!rows || !rows.length) {
+      body.innerHTML = `<tr><td colspan="${withNumber ? 9 : 8}" class="empty">Belum ada data telemetri untuk Rumah 101.</td></tr>`;
+      return;
+    }
+    body.innerHTML = rows.map((r, index) => `
+      <tr>
+        ${withNumber ? `<td>${index + 1}</td>` : ""}
+        <td>${escapeHtml(localDate(r.reading_at))}</td>
+        <td>${number(r.voltage,1)} V</td>
+        <td>${number(r.current,3)} A</td>
+        <td>${number(r.power,1)} W</td>
+        <td>${number(r.energy_kwh,3)} kWh</td>
+        <td>${number(r.frequency,1)} Hz</td>
+        <td>${number(r.power_factor,2)}</td>
+        <td class="sensor-ok">${escapeHtml(r.sensor_status || "ok")}</td>
+      </tr>`).join("");
+  }
+
+  function renderHistorySummary(rows) {
+    const powers = (rows || []).map(row => Number(row.power)).filter(Number.isFinite);
+    const average = powers.length ? powers.reduce((sum, value) => sum + value, 0) / powers.length : null;
+    const peak = powers.length ? Math.max(...powers) : null;
+    const minimum = powers.length ? Math.min(...powers) : null;
+    const newest = rows && rows.length ? rows[0] : null;
+
+    $("historyCount").textContent = rows.length;
+    $("historyNewest").textContent = newest?.reading_at ? localDate(newest.reading_at) : "--";
+    $("historyLoaded").textContent = rows.length;
+    $("historyAverage").textContent = average === null ? "--" : number(average,1) + " W";
+    $("historyPeak").textContent = peak === null ? "--" : number(peak,1) + " W";
+    $("historyMinimum").textContent = minimum === null ? "--" : number(minimum,1) + " W";
+    $("historyEnergy").textContent = newest ? number(newest.energy_kwh,3) + " kWh" : "--";
+    $("historySensor").textContent = newest?.sensor_status || "--";
+  }
+
+  function formatForecastDate(value, includeWeekday = true) {
+    if (!value) return "--";
+    const parts = String(value).split("-").map(Number);
+    if (parts.length !== 3 || parts.some(part => !Number.isFinite(part))) return escapeHtml(value);
+    const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12));
+    return new Intl.DateTimeFormat("id-ID", {
+      timeZone:"UTC",
+      weekday:includeWeekday ? "long" : undefined,
+      day:"2-digit",
+      month:"short",
+      year:"numeric"
+    }).format(date);
+  }
+
+  function forecastModelName(model, modelType) {
+    const value = String(model || "").toLowerCase();
+    const type = String(modelType || "").toLowerCase();
+
+    if (value === "linearregression" || value === "linear_regression") {
+      return "Linear Regression";
+    }
+    if (type === "machine_learning" && !value) {
+      return "Linear Regression";
+    }
+
+    const names = {
+      last_day:"Konsumsi hari terakhir",
+      moving_average_3:"Rata-rata 3 hari",
+      moving_average_7:"Rata-rata 7 hari"
+    };
+    return names[value] || model || "--";
+  }
+
+  function drawForecastChart(items) {
+    const canvas = $("forecastChart");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const width = canvas.width;
+    const height = canvas.height;
+    ctx.clearRect(0, 0, width, height);
+
+    const valid = (items || []).filter(item =>
+      Number.isFinite(Number(item.predicted_kwh))
+    );
+
+    if (!valid.length) {
+      ctx.fillStyle = "#7b8798";
+      ctx.font = "16px sans-serif";
+      ctx.fillText("Belum ada data prediksi.", 25, 55);
+      return;
+    }
+
+    const pad = { left:58, right:22, top:22, bottom:48 };
+    const plotW = width - pad.left - pad.right;
+    const plotH = height - pad.top - pad.bottom;
+    const maxVal = Math.max(1, ...valid.map(item => Number(item.predicted_kwh))) * 1.2;
+    const barGap = 18;
+    const barWidth = Math.min(72, (plotW - barGap * (valid.length - 1)) / valid.length);
+    const totalBarsWidth = valid.length * barWidth + (valid.length - 1) * barGap;
+    const startX = pad.left + (plotW - totalBarsWidth) / 2;
+
+    ctx.font = "12px sans-serif";
+    ctx.strokeStyle = document.body.dataset.theme === "dark" ? "#2a3c52" : "#e8edf4";
+    ctx.fillStyle = document.body.dataset.theme === "dark" ? "#9aabc0" : "#8190a5";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.top + (plotH / 4) * i;
+      const value = maxVal - (maxVal / 4) * i;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(width - pad.right, y);
+      ctx.stroke();
+      ctx.fillText(value.toFixed(1), 8, y + 4);
+    }
+
+    valid.forEach((item, index) => {
+      const value = Number(item.predicted_kwh);
+      const barHeight = (value / maxVal) * plotH;
+      const x = startX + index * (barWidth + barGap);
+      const y = pad.top + plotH - barHeight;
+
+      ctx.fillStyle = "#246bfe";
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, y, barWidth, barHeight, [7, 7, 2, 2]);
+      } else {
+        ctx.rect(x, y, barWidth, barHeight);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = document.body.dataset.theme === "dark" ? "#e8f0fb" : "#152238";
+      ctx.textAlign = "center";
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(value.toFixed(2), x + barWidth / 2, Math.max(13, y - 8));
+
+      ctx.fillStyle = document.body.dataset.theme === "dark" ? "#9aabc0" : "#8190a5";
+      ctx.font = "11px sans-serif";
+      const parts = String(item.date || "").split("-");
+      const label = parts.length === 3 ? `${parts[2]}/${parts[1]}` : String(item.date || "");
+      ctx.fillText(label, x + barWidth / 2, height - 17);
+    });
+
+    ctx.textAlign = "left";
+  }
+
+  function renderWeeklyForecast(data) {
+    const forecast = Array.isArray(data.daily_forecast) ? data.daily_forecast : [];
+    const reliability = String(data.reliability || "experimental_low").toLowerCase();
+    const reliabilityEl = $("forecastReliability");
+    const modelName = forecastModelName(data.model || data.selected_model, data.model_type);
+
+    $("forecastWeeklyTotal").textContent =
+      Number.isFinite(Number(data.weekly_total_kwh))
+        ? number(data.weekly_total_kwh, 3)
+        : "--";
+
+    // GET /api/predictions/r101 exposes training_days and training_samples.
+    // It does not expose the legacy fields selected_model or observations.
+    $("forecastModel").textContent = modelName;
+    $("forecastObservations").textContent =
+      Number.isFinite(Number(data.training_days))
+        ? `${data.training_days} hari`
+        : "--";
+
+    // The saved API response does not include last_observed_date.
+    // The forecasting service starts the forecast on the day after the
+    // last complete observation, so derive the prior calendar date.
+    const lastObservedDate = data.last_observed_date || (() => {
+      if (!data.forecast_start_date) return null;
+      const parts = String(data.forecast_start_date).split("-").map(Number);
+      if (parts.length !== 3 || parts.some(part => !Number.isFinite(part))) return null;
+      const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12));
+      date.setUTCDate(date.getUTCDate() - 1);
+      return [
+        date.getUTCFullYear(),
+        String(date.getUTCMonth() + 1).padStart(2, "0"),
+        String(date.getUTCDate()).padStart(2, "0")
+      ].join("-");
+    })();
+
+    $("forecastLastDate").textContent = lastObservedDate
+      ? formatForecastDate(lastObservedDate, false)
+      : "--";
+
+    const reliabilityLabels = {
+      high: "Tinggi",
+      medium: "Sedang",
+      low: "Rendah",
+      experimental_low: "Eksperimental · rendah"
+    };
+    reliabilityEl.textContent = reliabilityLabels[reliability] || reliability.replaceAll("_", " ");
+    reliabilityEl.className = "forecast-status " +
+      (reliability === "high" || reliability === "medium" ? reliability : "low");
+
+    const start = data.forecast_start_date;
+    const end = data.forecast_end_date;
+    $("forecastPeriod").textContent =
+      start && end
+        ? `${formatForecastDate(start, false)} – ${formatForecastDate(end, false)}`
+        : "--";
+
+    $("forecastMethod").textContent = `Machine Learning · ${modelName}`;
+    $("forecastTrainingSamples").textContent =
+      Number.isFinite(Number(data.training_samples))
+        ? `${data.training_samples} sampel`
+        : "--";
+    $("forecastValidationStatus").textContent = "Belum tersedia";
+
+    $("forecastTableBody").innerHTML = forecast.length
+      ? forecast.map(item => `
+          <tr>
+            <td>${escapeHtml(item.day)}</td>
+            <td class="forecast-day">${escapeHtml(formatForecastDate(item.date))}</td>
+            <td class="forecast-value">${number(item.predicted_kwh, 3)} kWh</td>
+          </tr>
+        `).join("")
+      : `<tr><td colspan="3" class="empty">Data prediksi tujuh hari belum tersedia.</td></tr>`;
+
+    const trainingDays = Number.isFinite(Number(data.training_days))
+      ? `${data.training_days} hari`
+      : "Tidak tersedia";
+    const trainingSamples = Number.isFinite(Number(data.training_samples))
+      ? `${data.training_samples} sampel`
+      : "Tidak tersedia";
+    const reliabilityText = reliabilityLabels[reliability] || reliability.replaceAll("_", " ");
+
+    $("forecastModelBody").innerHTML = [
+      ["Algoritma", modelName, "Aktif", "Model yang digunakan untuk menghasilkan prediksi"],
+      ["Data pelatihan", trainingDays, "Tersedia", "Jumlah hari konsumsi harian valid"],
+      ["Sampel pelatihan", trainingSamples, "Tersedia", "Jumlah sampel supervised untuk pelatihan"],
+      ["Validasi prediksi 7 hari", "Belum tersedia", "Belum tervalidasi", "Memerlukan pembandingan dengan data aktual pada periode berikutnya"]
+    ].map(row => `
+      <tr>
+        <td>${escapeHtml(row[0])}</td>
+        <td>${escapeHtml(row[1])}</td>
+        <td>${escapeHtml(row[2])}</td>
+        <td>${escapeHtml(row[3])}</td>
+      </tr>
+    `).join("");
+
+    drawForecastChart(forecast);
+
+    const notice = $("forecastNotice");
+    const validationText = "Akurasi prediksi tujuh hari belum divalidasi menggunakan data aktual yang terpisah.";
+    notice.textContent =
+      `Prediksi berhasil dimuat dari API. ${modelName} dilatih menggunakan ${trainingDays} data harian dan ${trainingSamples}. Keandalan saat ini: ${reliabilityText}. ${validationText}`;
+    notice.className = "forecast-message";
+    notice.style.display = "block";
+  }
+
+  function showForecastUnavailable(message) {
+    $("forecastWeeklyTotal").textContent = "--";
+    $("forecastModel").textContent = "--";
+    $("forecastObservations").textContent = "--";
+    $("forecastLastDate").textContent = "--";
+    $("forecastPeriod").textContent = "--";
+    $("forecastMethod").textContent = "--";
+    $("forecastTrainingSamples").textContent = "--";
+    $("forecastValidationStatus").textContent = "--";
+    $("forecastReliability").textContent = "Belum tersedia";
+    $("forecastReliability").className = "forecast-status low";
+    $("forecastTableBody").innerHTML =
+      `<tr><td colspan="3" class="empty">${escapeHtml(message)}</td></tr>`;
+    $("forecastModelBody").innerHTML =
+      `<tr><td colspan="4" class="empty">Informasi evaluasi belum tersedia.</td></tr>`;
+    $("forecastNotice").style.display = "none";
+    drawForecastChart([]);
+  }
+
+  async function refreshWeeklyForecast(force = false) {
+    if (!currentUser || currentUser.role !== "homeowner") return;
+    if (isForecastLoading) return;
+    if (!force && Date.now() - lastForecastFetch < FORECAST_REFRESH_MS) return;
+
+    isForecastLoading = true;
+    const button = $("forecastRefresh");
+    const error = $("forecastError");
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Memuat...";
+    }
+
+    try {
+      const data = await api("/api/predictions/r101");
+
+      if (!data.ok) {
+        throw new Error(data.message || data.error || "Respons prediksi tidak valid.");
+      }
+
+      lastForecastFetch = Date.now();
+      error.style.display = "none";
+
+      if (data.status === "insufficient_data") {
+        showForecastUnavailable(
+          data.message || "Data historis belum cukup untuk membuat prediksi."
+        );
+        $("forecastObservations").textContent =
+          Number.isFinite(Number(data.training_days ?? data.available_days))
+            ? `${data.training_days ?? data.available_days} hari`
+            : "--";
+        $("forecastNotice").textContent =
+          "Sistem membutuhkan minimal 13 hari konsumsi harian valid dan berurutan untuk pelatihan awal.";
+        $("forecastNotice").style.display = "block";
+        return;
+      }
+
+      if (data.status !== "ok") {
+        throw new Error(`Status prediksi: ${data.status}`);
+      }
+
+      renderWeeklyForecast(data);
+      $("forecastUpdatedAt").textContent =
+        "Diperbarui " + new Date().toLocaleTimeString("id-ID", {
+          timeZone:"Asia/Jakarta", hour12:false
+        }) + " WIB";
+
+    } catch (err) {
+      error.textContent =
+        "Prediksi mingguan belum dapat dimuat: " + err.message +
+        ". Periksa endpoint Worker dan coba perbarui kembali.";
+      error.style.display = "block";
+      showForecastUnavailable("Prediksi belum berhasil dimuat.");
+    } finally {
+      isForecastLoading = false;
+      if (button) {
+        button.disabled = false;
+        button.textContent = "↻ Muat ulang data";
+      }
+    }
+  }
+
+  async function refreshDashboard() {
+    if (!currentUser || isRefreshing) return;
+    isRefreshing = true;
+    const banner = $("errorBanner");
+    try {
+      const limit = activePage === "history" ? historyLimit : 50;
+      const [health, latestResult, historyResult, summaryResult] = await Promise.all([
+        api("/api/health"),
+        api(`/api/telemetry/latest?room_id=${encodeURIComponent(ROOM_ID)}`),
+        api(`/api/telemetry/history?room_id=${encodeURIComponent(ROOM_ID)}&limit=${limit}`),
+        api("/api/summary")
+      ]);
+
+      if (!health.ok) throw new Error("Health check Worker tidak berhasil.");
+      $("apiHealthStatus").textContent = "Terhubung";
+
+      const latest = latestResult.data;
+      const rows = historyResult.data || [];
+      latestRows = rows;
+      const summary = summaryResult.data || {};
+
+      setMetricValues(latest);
+      $("diagDeviceId").textContent = latest?.device_id || "ESP32-R101";
+      $("diagSensorStatus").textContent = latest?.sensor_status || "--";
+      $("diagLastReceived").textContent = latest?.received_at
+        ? localDate(latest.received_at)
+        : (latest?.reading_at ? localDate(latest.reading_at) : "--");
+      $("avgPower").textContent = number(summary.average_power,1);
+      $("peakPower").textContent = number(summary.peak_power,1);
+      $("totalReadings").textContent = summary.total_readings ?? historyResult.total ?? "--";
+
+      setDeviceStatus(latest);
+      drawChart(rows.slice(0,50), "powerChart");
+      drawChart(rows.slice(0,50), "livePowerChart");
+      drawChart(rows, "historyPowerChart");
+      renderTable(rows.slice(0,10), "historyBody");
+      renderTable(rows.slice(0,10), "liveHistoryBody");
+      renderTable(rows, "fullHistoryBody", true);
+      renderHistorySummary(rows);
+      $("liveUpdatedAt").textContent = new Date().toLocaleTimeString("id-ID", {
+        timeZone:"Asia/Jakarta", hour12:false
+      }) + " WIB";
+      banner.style.display = "none";
+    } catch (error) {
+      banner.textContent = "Tidak dapat mengambil data dari Worker: " + error.message +
+        ". Periksa koneksi internet dan endpoint API.";
+      banner.style.display = "block";
+      $("deviceStatus").className = "status offline";
+      $("deviceStatusText").textContent = "API tidak terhubung";
+      $("apiHealthStatus").textContent = "Tidak terhubung";
+    } finally {
+      isRefreshing = false;
+    }
+  }
+
+  $("historyLimit").addEventListener("change", () => {
+    historyLimit = Number($("historyLimit").value) || 50;
+    if (activePage === "history") refreshDashboard();
+  });
+
+  $("historyRefresh").addEventListener("click", async () => {
+    const button = $("historyRefresh");
+    button.disabled = true;
+    button.textContent = "Memuat...";
+    await refreshDashboard();
+    button.disabled = false;
+    button.textContent = "↻ Refresh";
+  });
+
+  $("forecastRefresh").addEventListener("click", () => {
+    refreshWeeklyForecast(true);
+  });
+
+  updateClock();
+  setInterval(updateClock, 1000);
+  const restoredUser = restoreSession();
+  if (restoredUser) {
+    startDashboard(restoredUser);
+  }
+</script>
+
+<script>
+  (function initR101Theme() {
+    const KEY = "r101_dashboard_theme";
+    const body = document.body;
+    const toggles = document.querySelectorAll("[data-theme-toggle]");
+
+    function applyTheme(theme) {
+      const selected = theme === "dark" ? "dark" : "light";
+      body.dataset.theme = selected;
+      document.querySelectorAll("[data-theme-toggle]").forEach(button => {
+        const icon = button.querySelector(".theme-toggle-icon");
+        const label = button.querySelector(".theme-toggle-label");
+        const nextLabel = selected === "dark" ? "Light" : "Dark";
+        if (icon) icon.textContent = selected === "dark" ? "☀" : "☾";
+        if (label) label.textContent = nextLabel;
+        button.setAttribute("aria-label", nextLabel);
+        button.setAttribute("title", selected === "dark" ? "Switch to light mode" : "Switch to dark mode");
+      });
+      try { localStorage.setItem(KEY, selected); } catch (_) {}
+
+      // Redraw charts so their grid/text colors remain legible after a theme change.
+      if (typeof latestRows !== "undefined" && latestRows.length) {
+        drawChart(latestRows.slice(0, 50), "powerChart");
+        drawChart(latestRows.slice(0, 50), "livePowerChart");
+        drawChart(latestRows, "historyPowerChart");
+      }
+      if (typeof currentUser !== "undefined" &&
+          currentUser?.role === "homeowner" &&
+          typeof activePage !== "undefined" && activePage === "forecast" &&
+          typeof refreshWeeklyForecast === "function") {
+        refreshWeeklyForecast(true);
+      }
+    }
+
+    let initial = "light";
+    try { initial = localStorage.getItem(KEY) || "light"; } catch (_) {}
+    applyTheme(initial);
+
+    toggles.forEach(button => {
+      button.addEventListener("click", () => {
+        applyTheme(body.dataset.theme === "dark" ? "light" : "dark");
+      });
+    });
+  })();
+</script>
+
+
+<div class="profile-modal-backdrop" id="accountProfileModal" hidden>
+  <section class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="profile-modal-top">
+      <div class="profile-heading">
+        <span class="profile-heading-icon" id="profileModalAvatar">P</span>
+        <div>
+          <div class="profile-eyebrow">WATTWISE · R101</div>
+          <h2 id="profileModalTitle">Identitas Akun</h2>
+          <p id="profileModalSubtitle">Informasi akun yang sedang digunakan.</p>
+        </div>
+      </div>
+      <button class="profile-close" id="profileCloseButton" type="button" aria-label="Tutup profil">×</button>
+    </div>
+    <div class="profile-role-strip">
+      <span class="profile-role-symbol" id="profileRoleSymbol">⌂</span>
+      <div><strong id="profileRoleName">Pemilik Rumah</strong><small id="profileRoleDescription">Akses pemantauan energi rumah</small></div>
+      <span class="profile-session-state"><i></i> Sesi aktif</span>
+    </div>
+    <div class="profile-section-label">ACCOUNT DETAILS</div>
+    <div class="profile-details-grid">
+      <div class="profile-detail">
+        <span>Username</span>
+        <strong id="profileUsername">Pemilik R101</strong>
+      </div>
+      <div class="profile-detail">
+        <span>Password</span>
+        <strong class="profile-masked-password" aria-label="Password disembunyikan">••••••••••••</strong>
+        <small>Password tidak ditampilkan</small>
+      </div>
+      <div class="profile-detail">
+        <span>Role / Peran</span>
+        <strong id="profileRoleValue">Pemilik Rumah</strong>
+      </div>
+      <div class="profile-detail profile-first-data">
+        <span>Data pertama masuk</span>
+        <strong id="profileRegistrationDate">Memeriksa riwayat...</strong>
+        <small id="profileFirstDataMeta">Mengambil timestamp telemetry paling awal</small>
+      </div>
+    </div>
+    <div class="profile-section-label">HOME & DEVICE</div>
+    <div class="profile-details-grid profile-home-grid">
+      <div class="profile-detail">
+        <span>Home ID / Nomor Rumah</span>
+        <strong>R101 · Rumah 101</strong>
+      </div>
+      <div class="profile-detail">
+        <span>Device ID</span>
+        <strong>ESP32-R101</strong>
+      </div>
+    </div>
+    <div class="profile-note"><span>ⓘ</span> <span id="profileDataNoteText">Tanggal ini diambil dari waktu penerimaan telemetry pertama (received_at) di database, bukan tanggal pembuatan akun. Password tetap disamarkan.</span></div>
+  </section>
+</div>
+
+
+<script>
+  (function initAccountProfile() {
+    const button = document.getElementById("profileButton");
+    const modal = document.getElementById("accountProfileModal");
+    const closeButton = document.getElementById("profileCloseButton");
+    if (!button || !modal || !closeButton) return;
+
+    const setText = (id, value) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
+    };
+
+    function formatTelemetryArrival(value) {
+      const timestamp = typeof parseApiTimestamp === "function" ? parseApiTimestamp(value) : 0;
+      if (!timestamp) return null;
+      return new Date(timestamp).toLocaleString("id-ID", {
+        timeZone:"Asia/Jakarta",
+        day:"2-digit", month:"long", year:"numeric",
+        hour:"2-digit", minute:"2-digit", second:"2-digit",
+        hour12:false
+      }) + " WIB";
+    }
+
+    async function loadFirstTelemetryDate() {
+      setText("profileRegistrationDate", "Memeriksa riwayat...");
+      setText("profileFirstDataMeta", "Memuat data telemetry R101");
+      setText("profileDataNoteText", "Sedang memeriksa seluruh riwayat telemetry. Tanggal akan ditampilkan hanya jika kelengkapan data dapat diverifikasi.");
+
+      try {
+        // The current telemetry count is around several thousand records.
+        // Request a sufficiently large history window, then compare the returned
+        // row count with the API/database total before declaring the earliest date verified.
+        const [historyResult, summaryResult] = await Promise.all([
+          api(`/api/telemetry/history?room_id=${encodeURIComponent(ROOM_ID)}&limit=10000`),
+          api("/api/summary")
+        ]);
+
+        const rows = Array.isArray(historyResult?.data) ? historyResult.data : [];
+        const totalCandidates = [
+          historyResult?.total,
+          historyResult?.total_readings,
+          summaryResult?.data?.total_readings
+        ];
+        const expectedTotal = totalCandidates
+          .map(value => Number(value))
+          .find(value => Number.isFinite(value) && value > 0);
+
+        if (!rows.length) {
+          setText("profileRegistrationDate", "Data belum tersedia");
+          setText("profileFirstDataMeta", "Tidak ada rekaman telemetry yang dikembalikan");
+          setText("profileDataNoteText", "Worker belum mengembalikan rekaman telemetry untuk R101. Tanggal data pertama belum dapat ditentukan.");
+          return;
+        }
+
+        if (!Number.isFinite(expectedTotal) || rows.length < expectedTotal) {
+          setText("profileRegistrationDate", "Belum dapat diverifikasi");
+          setText(
+            "profileFirstDataMeta",
+            Number.isFinite(expectedTotal)
+              ? `${rows.length.toLocaleString("id-ID")} dari ${expectedTotal.toLocaleString("id-ID")} rekaman`
+              : `${rows.length.toLocaleString("id-ID")} rekaman diterima; total tidak tersedia`
+          );
+          setText(
+            "profileDataNoteText",
+            "Riwayat yang dikembalikan API belum mencakup seluruh rekaman telemetry. Tanggal paling awal belum ditampilkan agar tidak keliru dianggap sebagai data pertama."
+          );
+          return;
+        }
+
+        // received_at is assigned when the Worker/database receives a packet.
+        // reading_at is deliberately not used as a substitute for arrival time.
+        const arrivals = rows
+          .map(row => ({ row, timestamp: typeof parseApiTimestamp === "function" ? parseApiTimestamp(row?.received_at) : 0 }))
+          .filter(item => item.timestamp > 0)
+          .sort((a, b) => a.timestamp - b.timestamp);
+
+        if (!arrivals.length) {
+          setText("profileRegistrationDate", "Timestamp tidak tersedia");
+          setText("profileFirstDataMeta", "Kolom received_at tidak ditemukan");
+          setText("profileDataNoteText", "Seluruh riwayat berhasil dimuat, tetapi timestamp received_at tidak tersedia pada rekaman. Tanggal pertama masuk tidak dapat dipastikan dari reading_at.");
+          return;
+        }
+
+        const first = arrivals[0];
+        const formatted = new Date(first.timestamp).toLocaleString("id-ID", {
+          timeZone:"Asia/Jakarta",
+          day:"2-digit", month:"long", year:"numeric",
+          hour:"2-digit", minute:"2-digit", second:"2-digit",
+          hour12:false
+        }) + " WIB";
+
+        setText("profileRegistrationDate", formatted);
+        setText(
+          "profileFirstDataMeta",
+          `Terverifikasi dari ${rows.length.toLocaleString("id-ID")} rekaman telemetry`
+        );
+        setText(
+          "profileDataNoteText",
+          "Tanggal dan waktu ini berasal dari received_at paling awal pada seluruh riwayat telemetry R101 yang dikembalikan API. Ini menunjukkan data pertama diterima sistem, bukan tanggal pembuatan akun."
+        );
+      } catch (error) {
+        setText("profileRegistrationDate", "Gagal memuat data");
+        setText("profileFirstDataMeta", "Periksa koneksi Worker / API");
+        setText("profileDataNoteText", "Riwayat telemetry belum berhasil diambil dari Worker. Tanggal pertama masuk belum dapat diverifikasi; coba buka panel akun kembali setelah API tersedia.");
+      }
+    }
+
+    function openProfile() {
+      if (!currentUser) return;
+      const isTechnician = currentUser.role === "technician";
+      const username = isTechnician ? "Teknisi" : "Pemilik R101";
+      const role = isTechnician ? "Teknisi" : "Pemilik Rumah";
+      setText("profileModalAvatar", isTechnician ? "T" : "P");
+      setText("profileRoleSymbol", isTechnician ? "⚙" : "⌂");
+      setText("profileModalTitle", "Identitas Akun");
+      setText("profileModalSubtitle", "Informasi akun yang sedang digunakan.");
+      setText("profileRoleName", role);
+      setText("profileRoleDescription", isTechnician ? "Akses pemeriksaan perangkat dan telemetri" : "Akses pemantauan dan analisis energi rumah");
+      setText("profileUsername", username);
+      setText("profileRoleValue", role);
+      modal.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      closeButton.focus();
+      loadFirstTelemetryDate();
+    }
+
+    function closeProfile() {
+      modal.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      button.focus();
+    }
+
+    button.addEventListener("click", openProfile);
+    closeButton.addEventListener("click", closeProfile);
+    modal.addEventListener("click", event => {
+      if (event.target === modal) closeProfile();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !modal.hidden) closeProfile();
+    });
+  })();
+</script>
+
+</body>
+</html>
